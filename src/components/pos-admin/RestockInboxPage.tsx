@@ -28,6 +28,8 @@ import {
   restockOrderSheetHref,
   restockReviewHref,
   restockSentDetail,
+  RESTOCK_FOLIO_COLOR,
+  restockFolio,
 } from "./pos-labels";
 
 const RANGES: DateRangeOption[] = [
@@ -414,6 +416,11 @@ export function RestockInboxPage() {
                         <Truck size={15} className="pos-branch-status-icon" />
                         {order && transit ? (
                           <span>
+                            {restockFolio(order.folio) ? (
+                              <strong style={{ color: RESTOCK_FOLIO_COLOR, marginRight: 6 }}>
+                                Folio {restockFolio(order.folio)}
+                              </strong>
+                            ) : null}
                             <strong>{RESTOCK_STATUS_LABELS[order.status] ?? order.status}</strong>{" "}
                             {order.status === RESTOCK_ORDER_STATUS.SENT && order.sentAt
                               ? restockSentDetail(order)

@@ -252,6 +252,17 @@ export function restockSentDetail(order: RestockOrderWithSender): string {
   return [formatDateTime(order.sentAt), who].filter(Boolean).join(" · ");
 }
 
+/** Rojo del folio, el mismo de las hojas impresas. */
+export const RESTOCK_FOLIO_COLOR = "#d00000";
+
+/**
+ * Folio del pedido a fábrica como en las hojas impresas ("0012"). Lo recibe al
+ * empezar a prepararse: antes de eso el pedido no tiene (`null`).
+ */
+export function restockFolio(folio: number | null | undefined): string | null {
+  return folio == null ? null : String(folio).padStart(4, "0");
+}
+
 /** Hoja de un pedido de surtido: cómo quedó (`edit` = editar lo que se envía). */
 export function restockOrderSheetHref(orderId: string, edit = false): string {
   return `/dashboard/pos/surtido/pedidos/${orderId}${edit ? "?modo=editar" : ""}`;

@@ -17,6 +17,8 @@ import {
   isAwaitingFactoryArrival,
   restockOrderSheetHref,
   restockSentDetail,
+  RESTOCK_FOLIO_COLOR,
+  restockFolio,
 } from "./pos-labels";
 
 interface RestockOrderRowsProps {
@@ -82,6 +84,11 @@ export function RestockOrderRows({ orders, canUpdate, canDispatch, onChanged, em
               </span>
               <span className="pos-day-date">
                 <span className="pos-day-weekday">
+                  {restockFolio(order.folio) ? (
+                    <strong style={{ color: RESTOCK_FOLIO_COLOR, fontStyle: "normal", marginRight: 8 }}>
+                      Folio {restockFolio(order.folio)}
+                    </strong>
+                  ) : null}
                   Pedido del {formatDate(order.createdAt)}
                   <Chip
                     size="small"
