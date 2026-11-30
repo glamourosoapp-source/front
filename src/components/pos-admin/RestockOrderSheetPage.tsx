@@ -54,6 +54,8 @@ import {
   isAwaitingFactoryArrival,
   restockSentDetail,
   unitLabel,
+  RESTOCK_FOLIO_COLOR,
+  restockFolio,
 } from "./pos-labels";
 import { usePosLinks } from "./pos-links";
 import { RestockOrderDetail } from "./RestockOrderCard";
@@ -318,6 +320,11 @@ export function RestockOrderSheetPage() {
                 : "Pedido a fábrica"}
               {order?.branch ? ` · ${order.branch.code} · ${order.branch.name}` : ""}
             </span>
+            {restockFolio(order?.folio) ? (
+              <span style={{ color: RESTOCK_FOLIO_COLOR, fontWeight: 800, whiteSpace: "nowrap" }}>
+                Folio {restockFolio(order?.folio)}
+              </span>
+            ) : null}
           </h1>
           {order ? (
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

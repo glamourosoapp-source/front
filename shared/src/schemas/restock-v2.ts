@@ -100,20 +100,27 @@ export const factoryHardwareReadySchema = z.object({
 /**
  * Enviar (En camino): quién lo envía, camión y chofer, obligatorios. Los
  * cargos (bidones vacíos, cajas azules, publicidad, envío) los ajusta Richi
- * aquí; sin mandarlos se quedan como se calcularon.
+ * aquí; sin mandarlos se quedan como se calcularon. Quién lo envía va por
+ * `senderId` (de la lista) o, con "Otro", por `senderName` (escrito a mano).
  */
-export const factoryDispatchSchema = z.object({
-  senderId: uuid,
-  truckId: uuid,
-  driverId: uuid,
-  notes: optionalNote,
-  bidonTransparentQty: chargeQty,
-  bidonColorQty: chargeQty,
-  blueBoxQty: chargeQty,
-  publicityQty: z.union([z.null(), z.coerce.number().int().min(0).max(100_000)]).optional(),
-  publicityAmount: chargeQty,
-  shippingAmount: chargeQty,
-});
+export const factoryDispatchSchema = z
+  .object({
+    senderId: uuid.optional(),
+    senderName: z.string().trim().min(1).max(60).optional(),
+    truckId: uuid,
+    driverId: uuid,
+    notes: optionalNote,
+    bidonTransparentQty: chargeQty,
+    bidonColorQty: chargeQty,
+    blueBoxQty: chargeQty,
+    publicityQty: z.union([z.null(), z.coerce.number().int().min(0).max(100_000)]).optional(),
+    publicityAmount: chargeQty,
+    shippingAmount: chargeQty,
+  })
+  .refine((data) => Boolean(data.senderId) !== Boolean(data.senderName), {
+    message: "Elige quién lo envía",
+    path: ["senderId"],
+  });
 
 export const factoryCatalogKindSchema = z.enum([
   FACTORY_CATALOG_KINDS.SENDER,

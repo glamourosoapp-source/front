@@ -7,12 +7,14 @@ import { RESTOCK_ORDER_STATUS } from "@glamouroso/shared/constants";
 import { formatMoney } from "@/lib/format-money";
 import type { RestockOrder } from "@/types";
 import {
+  RESTOCK_FOLIO_COLOR,
   RESTOCK_ORIGIN_LABELS,
   RESTOCK_STATUS_COLORS,
   RESTOCK_STATUS_LABELS,
   formatDateTime,
   isAwaitingFactoryArrival,
   relativeDays,
+  restockFolio,
   restockOrderSheetHref,
   restockSentDetail,
 } from "./pos-labels";
@@ -62,6 +64,7 @@ export function RestockOrdersTable({
       <table className="table restock-orders-table">
         <thead>
           <tr>
+            <th>Folio</th>
             {showBranch ? <th>Sucursal</th> : null}
             <th>Pedido</th>
             <th>Estado</th>
@@ -79,6 +82,7 @@ export function RestockOrdersTable({
             ).length;
             const returns = order.returns ?? [];
             const href = restockOrderSheetHref(order.id);
+            const folio = restockFolio(order.folio);
             return (
               <tr
                 key={order.id}
@@ -90,6 +94,13 @@ export function RestockOrdersTable({
                 tabIndex={0}
                 style={{ cursor: "pointer" }}
               >
+                {/* Sin folio todavía: lo recibe cuando fábrica empieza a prepararlo. */}
+                <td
+                  style={{ whiteSpace: "nowrap", fontWeight: 800, color: folio ? RESTOCK_FOLIO_COLOR : "var(--muted)" }}
+                  title={folio ? undefined : "Recibe folio cuando fábrica empieza a prepararlo"}
+                >
+                  {folio ?? "—"}
+                </td>
                 {showBranch ? (
                   <td>
                     <strong>{order.branch?.code}</strong>
@@ -155,7 +166,7 @@ export function RestockOrdersTable({
           })}
           {!orders.length ? (
             <tr>
-              <td colSpan={showBranch ? 7 : 6} style={{ textAlign: "center", padding: 24, color: "var(--muted)" }}>
+              <td colSpan={showBranch ? 8 : 7} style={{ textAlign: "center", padding: 24, color: "var(--muted)" }}>
                 {loading ? "Cargando..." : emptyText}
               </td>
             </tr>

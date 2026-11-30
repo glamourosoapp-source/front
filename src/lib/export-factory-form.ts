@@ -331,6 +331,13 @@ function drawHeader(
   top = MARGIN
 ): void {
   const baseline = top + 5.5;
+  // Folio del pedido (desde que empieza a prepararse): en rojo, arriba a la derecha de todas las hojas.
+  if (form.folio != null && form.folio > 0) {
+    doc.setTextColor(208, 0, 0);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text(`FOLIO ${String(Math.trunc(form.folio)).padStart(4, "0")}`, pageW - left, baseline, { align: "right" });
+  }
   doc.setTextColor(0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(15);
@@ -351,7 +358,9 @@ function drawHeader(
   doc.text("NOMBRE", x, baseline);
   x += doc.getTextWidth("NOMBRE") + 1.5;
   const name = form.code ? `${form.name} (${form.code})` : form.name;
-  const fitted = fitText(doc, name, pageW - left - x, 8, 6);
+  // Con folio, el nombre deja libre la esquina derecha.
+  const folioRoom = form.folio != null && form.folio > 0 ? 34 : 0;
+  const fitted = fitText(doc, name, pageW - left - x - folioRoom, 8, 6);
   doc.text(fitted.text, x, baseline);
 }
 

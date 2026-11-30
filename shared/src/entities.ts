@@ -813,6 +813,8 @@ export interface RestockOrder {
   /** `v2` = elegido con el flujo nuevo. */
   flow?: string | null;
   pickedAt?: string | null;
+  /** Consecutivo del pedido; lo recibe al empezar a prepararse (antes, null). */
+  folio?: number | null;
   /** Último ajuste del faltante antes de elegirlo ("Editado"): supervisor | cashier | office. */
   editedAt?: string | null;
   editedSource?: string | null;
@@ -1076,6 +1078,8 @@ export interface FactoryForm {
   };
   /** Solo con `source.kind = "entry"`: de dónde salió lo precargado y qué pedidos siguen abiertos. */
   entry?: FactoryFormEntryBasis | null;
+  /** Folio del pedido (desde que empieza a prepararse): sale en rojo en todas las hojas impresas. */
+  folio?: number | null;
   /** Fecha del pedido o del cálculo (YYYY-MM-DD). */
   date: string;
   /** Sucursal o franquicia: nombre y código. */
