@@ -172,6 +172,11 @@ export interface ToPrepareView {
   locked: boolean;
   order: { id: string; status: string; flow: string | null; pickedAt: string | null } | null;
   edited: { source: string; by: { id: string; name: string } | null; at: string } | null;
+  /**
+   * El pedido más reciente de la sucursal en esta semana del punto de venta
+   * (viernes a jueves), sin contar el abierto ni los cancelados: aviso, no bloqueo.
+   */
+  weekOrder?: { id: string; folio: number | null; status: string; madeAt: string } | null;
   items: ToPrepareLine[];
 }
 
