@@ -35,6 +35,7 @@ import {
   ReceiptText,
   FileSpreadsheet,
   Tags,
+  MapPinned,
   Trophy,
 } from "lucide-react";
 import type { PermissionModule } from "@glamouroso/shared";
@@ -150,6 +151,13 @@ const sections: NavSection[] = [
     links: [
       { href: "/dashboard/franquicias", label: "Franquicias", icon: Handshake, module: "posBranches" },
       { href: "/dashboard/franquicias/pedidos", label: "Pedidos a fábrica", icon: Truck, module: "posRestock" },
+    ],
+  },
+  {
+    id: "crecimiento",
+    label: "Crecimiento",
+    links: [
+      { href: "/dashboard/crecimiento", label: "Mapa de oportunidad", icon: MapPinned, module: "expansion" },
     ],
   },
   {
