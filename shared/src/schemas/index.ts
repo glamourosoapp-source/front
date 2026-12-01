@@ -26,6 +26,5 @@ export * from "./pos-report";
 export * from "./restock";
 export * from "./franchise";
 export * from "./price-list";
-export * from "./opportunity-map";
 export * from "./push";
 export * from "./restock-v2";
