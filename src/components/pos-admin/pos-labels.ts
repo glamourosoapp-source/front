@@ -164,6 +164,23 @@ export function formatDateTime(value: string | null | undefined): string {
   return date.toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** "5 dic, 2:07 p.m." (con el año solo si no es el actual): para tablas, donde el año estorba. */
+export function formatDateTimeShort(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date
+    .toLocaleString("es-MX", {
+      day: "numeric",
+      month: "short",
+      ...(sameYear ? {} : { year: "numeric" }),
+      hour: "numeric",
+      minute: "2-digit",
+    })
+    .replace(/\.(?=,| )/, "");
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
