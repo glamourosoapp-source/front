@@ -79,6 +79,42 @@ const sections: NavSection[] = [
     ],
   },
   {
+    id: "punto-de-venta",
+    label: "Punto de venta",
+    links: [
+      { href: "/dashboard/pos/sucursales", label: "Sucursales", icon: Store, module: "posBranches" },
+      { href: "/dashboard/pos/clientes", label: "Clientes de sucursal", icon: Users, module: "customers" },
+      { href: "/dashboard/pos/surtido", label: "Faltantes y surtido", icon: Truck, module: "posRestock" },
+      { href: "/dashboard/pos/inventario", label: "Inventario", icon: Warehouse, module: "posInventory" },
+      { href: "/dashboard/pos/conteos", label: "Conteos", icon: ClipboardCheck, module: "posCounts" },
+      { href: "/dashboard/pos/cortes", label: "Cortes y reportes", icon: Receipt, module: "posReports" },
+    ],
+  },
+  {
+    id: "fabrica",
+    label: "Fábrica",
+    links: [
+      { href: "/dashboard/fabrica", label: "Pedidos de surtido", icon: Factory, module: "posRestock" },
+      { href: "/dashboard/fabrica/produccion", label: "Producción y compras", icon: ClipboardList, module: "posRestock" },
+    ],
+  },
+  {
+    id: "franquicias",
+    label: "Franquicias",
+    links: [
+      { href: "/dashboard/franquicias", label: "Franquicias", icon: Handshake, module: "posBranches" },
+      { href: "/dashboard/franquicias/pedidos", label: "Pedidos a fábrica", icon: Truck, module: "posRestock" },
+    ],
+  },
+  {
+    id: "crecimiento",
+    label: "Crecimiento",
+    links: [
+      { href: "/dashboard/crecimiento", label: "Mapa de oportunidad", icon: MapPinned, module: "expansion" },
+    ],
+  },
+  // Abajo y cerradas (como Sistema): lo que no es la operación diaria del punto de venta.
+  {
     id: "whatsapp-ia",
     label: "WhatsApp IA",
     links: [
@@ -115,18 +151,6 @@ const sections: NavSection[] = [
     ],
   },
   {
-    id: "punto-de-venta",
-    label: "Punto de venta",
-    links: [
-      { href: "/dashboard/pos/sucursales", label: "Sucursales", icon: Store, module: "posBranches" },
-      { href: "/dashboard/pos/clientes", label: "Clientes de sucursal", icon: Users, module: "customers" },
-      { href: "/dashboard/pos/surtido", label: "Faltantes y surtido", icon: Truck, module: "posRestock" },
-      { href: "/dashboard/pos/inventario", label: "Inventario", icon: Warehouse, module: "posInventory" },
-      { href: "/dashboard/pos/conteos", label: "Conteos", icon: ClipboardCheck, module: "posCounts" },
-      { href: "/dashboard/pos/cortes", label: "Cortes y reportes", icon: Receipt, module: "posReports" },
-    ],
-  },
-  {
     // Lo que se ajusta de vez en cuando, separado de la operación diaria.
     id: "pos-configuracion",
     label: "Configuración del POS",
@@ -135,29 +159,6 @@ const sections: NavSection[] = [
       { href: "/dashboard/pos/lineas", label: "Líneas de líquidos", icon: Droplets, module: "posInventory" },
       { href: "/dashboard/pos/precios", label: "Precios por ciudad", icon: Tags, module: "products" },
       { href: "/dashboard/pos/ticket", label: "Ticket de venta", icon: ReceiptText, module: "settings" },
-    ],
-  },
-  {
-    id: "fabrica",
-    label: "Fábrica",
-    links: [
-      { href: "/dashboard/fabrica", label: "Pedidos de surtido", icon: Factory, module: "posRestock" },
-      { href: "/dashboard/fabrica/produccion", label: "Producción y compras", icon: ClipboardList, module: "posRestock" },
-    ],
-  },
-  {
-    id: "franquicias",
-    label: "Franquicias",
-    links: [
-      { href: "/dashboard/franquicias", label: "Franquicias", icon: Handshake, module: "posBranches" },
-      { href: "/dashboard/franquicias/pedidos", label: "Pedidos a fábrica", icon: Truck, module: "posRestock" },
-    ],
-  },
-  {
-    id: "crecimiento",
-    label: "Crecimiento",
-    links: [
-      { href: "/dashboard/crecimiento", label: "Mapa de oportunidad", icon: MapPinned, module: "expansion" },
     ],
   },
   {
@@ -203,7 +204,8 @@ function groupHasActive(pathname: string, group: NavGroup) {
   return group.links.some((link) => isLinkActive(pathname, link.href));
 }
 
-const DEFAULT_COLLAPSED_SECTIONS = new Set(["sistema"]);
+/** Secciones que arrancan cerradas y se abren con un clic (o solas, si la pantalla actual vive ahí). */
+const DEFAULT_COLLAPSED_SECTIONS = new Set(["whatsapp-ia", "pos-configuracion", "sistema"]);
 
 function getDefaultOpenSections(pathname: string) {
   const open: Record<string, boolean> = {};
