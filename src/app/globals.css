@@ -1154,13 +1154,19 @@ textarea {
   border-color: #fecaca;
 }
 
-/* Pedido a fábrica v2: la semana manda el color de la tarjeta. Verde = su
-   pedido ya salió de fábrica esta semana; ámbar = todavía no se le envía;
-   azul Glamouroso = fábrica lo está preparando. */
-.restock-light.is-sent,
+/* Pedido a fábrica v2: el estado del pedido pone el color de la tarjeta.
+   Verde = ya se recibió; azul marino = enviado (en camino); azul claro =
+   fábrica lo está preparando; ámbar = todavía no se le envía esta semana;
+   rojo = lleva días en camino sin confirmar. */
 .restock-light.is-done {
   --light: #16a34a;
   --light-soft: #dcfce7;
+}
+
+.restock-week .restock-light.is-sent,
+.restock-week .restock-light.is-transit {
+  --light: #262d60;
+  --light-soft: #dfe2f2;
 }
 
 .restock-light.is-preparing {
@@ -1213,11 +1219,17 @@ textarea {
   opacity: 0;
 }
 
-.restock-branch.is-sent,
 .restock-branch.is-done {
   border-color: #86efac;
   border-left: 5px solid #16a34a;
   background: #f0fdf4;
+}
+
+.restock-week .restock-branch.is-sent,
+.restock-week .restock-branch.is-transit {
+  border-color: #b4badd;
+  border-left: 5px solid #262d60;
+  background: #e6e9f6;
 }
 
 .restock-branch.is-pending {
@@ -1229,6 +1241,7 @@ textarea {
 .restock-branch.is-preparing {
   border-color: #9fdcf3;
   border-left: 5px solid #06a6e0;
+  background: #eaf8fd;
 }
 
 .restock-branch.is-transit {
@@ -1239,10 +1252,23 @@ textarea {
   border-left: 5px solid #dc2626;
 }
 
+.restock-week .restock-branch.is-stuck {
+  background: #fef2f2;
+}
+
 .restock-branch.is-sent .pos-day-stat,
 .restock-branch.is-done .pos-day-stat,
-.restock-branch.is-pending .pos-day-stat {
+.restock-branch.is-pending .pos-day-stat,
+.restock-week .restock-branch.is-transit .pos-day-stat,
+.restock-week .restock-branch.is-preparing .pos-day-stat,
+.restock-week .restock-branch.is-stuck .pos-day-stat {
   background: rgba(255, 255, 255, 0.7);
+}
+
+/* Al pasar el cursor la tarjeta conserva su color (el fondo casi blanco del
+   encabezado la dejaba como si no estuviera coloreada). */
+.restock-week .restock-branch .pos-day-head:hover {
+  background: rgba(255, 255, 255, 0.35);
 }
 
 /* Vista Resumen: los productos del pedido agrupados por cómo surte fábrica. */
@@ -5819,6 +5845,7 @@ textarea.input {
 
 .restock-orders-table tr.is-success { --restock-row-tone: #16a34a; }
 .restock-orders-table tr.is-primary { --restock-row-tone: var(--glam-blue); }
+.restock-orders-table tr.is-secondary { --restock-row-tone: var(--glam-navy); }
 .restock-orders-table tr.is-info { --restock-row-tone: #0284c7; }
 .restock-orders-table tr.is-warning { --restock-row-tone: #f59e0b; }
 .restock-orders-table tr.is-error { --restock-row-tone: #dc2626; }
@@ -5904,4 +5931,10 @@ textarea.input {
 
 .restock-orders-table tr.clickable-row:hover td.restock-orders-action {
   background: #f5f8fe;
+}
+
+/* Etiqueta azul marino (pedido "En camino" con el flujo v2): texto blanco como
+   las demás etiquetas de estado; el amarillo del tema es para botones. */
+.MuiChip-filled.MuiChip-colorSecondary {
+  color: #fff;
 }

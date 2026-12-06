@@ -25,9 +25,11 @@ import {
 } from "./pos-labels";
 
 /**
- * En qué va la sucursal esta semana del punto de venta (viernes a jueves):
- * - `sent`: su pedido ya salió de fábrica esta semana y falta confirmar la llegada (verde).
- * - `done`: salió esta semana y ya se recibió (verde).
+ * En qué va la sucursal esta semana del punto de venta (viernes a jueves). El
+ * color lo pone el estado del pedido: verde solo lo recibido, azul marino lo
+ * enviado y azul claro lo que fábrica prepara.
+ * - `sent`: su pedido ya salió de fábrica esta semana y falta confirmar la llegada (azul marino).
+ * - `done`: su pedido salió o se recibió esta semana y ya está recibido (verde).
  * - `transit` / `stuck`: sigue en camino uno de una semana anterior (rojo si lleva días).
  * - `preparing`: fábrica lo está preparando (azul).
  * - `pending`: todavía no se le envía nada esta semana (ámbar).
@@ -140,6 +142,12 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
           mine
             .filter((order) => order.status !== RESTOCK_ORDER_STATUS.CANCELLED && sentThisPosWeek(order.sentAt))
             .sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt)))[0] ?? null;
+        // Recibido esta semana aunque haya salido la anterior (salió el jueves, llegó el viernes).
+        const weekReceived =
+          mine
+            .filter((order) => order.status === RESTOCK_ORDER_STATUS.RECEIVED && sentThisPosWeek(order.receivedAt))
+            .sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)))[0] ?? null;
+        const weekDone = weekSent ?? weekReceived;
         const open = entry.order ? (mine.find((order) => order.id === entry.order?.id) ?? null) : null;
 
         let step: WeekStep;
@@ -155,11 +163,11 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
           sentAt = entry.order?.sentAt ?? null;
           late = ageDays(sentAt) > STUCK_DAYS;
           step = sentThisPosWeek(sentAt) ? "sent" : late ? "stuck" : "transit";
-        } else if (weekSent) {
+        } else if (weekDone) {
           step = "done";
-          orderId = weekSent.id;
-          order = weekSent;
-          sentAt = weekSent.sentAt ?? null;
+          orderId = weekDone.id;
+          order = weekDone;
+          sentAt = weekDone.sentAt ?? null;
         } else {
           // Un pedido del flujo anterior sin elegir también espera a fábrica.
           step = entry.shortage.lines > 0 || entry.order ? "pending" : "idle";
