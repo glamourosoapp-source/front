@@ -7,6 +7,7 @@ import { ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Package, Packag
 import { RESTOCK_ORDER_STATUS } from "@glamouroso/shared/constants";
 import { editedSourceLabel, type FactoryBoardRow } from "@glamouroso/shared";
 import { formatMoney } from "@/lib/format-money";
+import { GlamLoader } from "@/components/ui/GlamLoader";
 import type { Branch, RestockOrder } from "@/types";
 import { FilterBar, FilterMeta, FilterSearch, FilterSegmented } from "./FilterBar";
 import { restockArrivalHref } from "./RestockOrderActions";
@@ -271,7 +272,7 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
       </FilterBar>
 
       <div className="restock-rows restock-week">
-        {!board ? <p className="page-kicker">Cargando sucursales...</p> : null}
+        {!board ? <GlamLoader label="Cargando sucursales…" /> : null}
         {board && !shown.length ? <p className="page-kicker">Ninguna sucursal con este filtro.</p> : null}
         {shown.map((row) => {
           const { board: entry, order, step } = row;
@@ -444,7 +445,7 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
                     <>
                       <span className="pos-day-stat">
                         <small>Productos</small>
-                        <b>{order?.items?.length ?? progress?.total ?? entry.shortage.lines}</b>
+                        <b>{order?.itemsCount ?? order?.items?.length ?? progress?.total ?? entry.shortage.lines}</b>
                       </span>
                       <span className="pos-day-stat is-total">
                         <small>Pedido</small>

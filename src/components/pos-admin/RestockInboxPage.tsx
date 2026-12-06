@@ -16,6 +16,7 @@ import type { Branch, BranchShortage, ListResponse, RestockOrder } from "@/types
 import { FilterBar, FilterDateRange, FilterMeta, FilterSearch, FilterSegmented, type DateRangeOption } from "./FilterBar";
 import { RestockOrdersTable } from "./RestockOrdersTable";
 import { RestockWeekBoard } from "./RestockWeekBoard";
+import { GlamLoader } from "@/components/ui/GlamLoader";
 import { useRestockFlowV2 } from "./useRestockFlowV2";
 import { isAwaitingRestockOrder, isOpenRestockOrder, restockArrivalHref } from "./RestockOrderActions";
 import { blockingRestockOrder } from "./RestockAwaitingDialog";
@@ -144,16 +145,20 @@ export function RestockInboxPage() {
   const loadInbox = useCallback(async () => {
     if (!canView) return;
     try {
-      const [branchList, orderList] = await Promise.all([
+      // Las tarjetas solo ocupan el encabezado de cada pedido: la lista resumida
+      // (`summary`) no baja las partidas (100 pedidos completos pesaban 9 MB).
+      // Con el flujo v2, la tabla de fábrica se pide al mismo tiempo, no después.
+      const [branchList, orderList, boardRows] = await Promise.all([
         httpClient.get<ListResponse<Branch>>("/pos/branches", { limit: 200, isActive: "true" }),
-        httpClient.get<ListResponse<RestockOrder>>("/pos/restock/orders", { limit: 100 }),
+        httpClient.get<ListResponse<RestockOrder>>("/pos/restock/orders", { limit: 100, summary: "true" }),
+        flowV2 ? httpClient.get<FactoryBoardRow[]>("/pos/restock/board") : Promise.resolve(null),
       ]);
       const stores = branchList.items.filter((branch) => branch.type === BRANCH_TYPES.BRANCH);
       setBranches(stores);
       setRecent(orderList.items.filter((order) => order.origin !== RESTOCK_ORIGIN.FRANCHISE));
-      if (flowV2) {
+      if (boardRows) {
         // Con el flujo v2 el faltante de todas llega en una sola consulta, ya con los ajustes.
-        setBoard(await httpClient.get<FactoryBoardRow[]>("/pos/restock/board"));
+        setBoard(boardRows);
         return;
       }
       // El faltante se calcula por sucursal: en paralelo, y cada fila se pinta
@@ -370,7 +375,7 @@ export function RestockInboxPage() {
           </FilterBar>
 
           <div className="restock-rows">
-            {!rows.length ? <p className="page-kicker">Cargando sucursales...</p> : null}
+            {!rows.length ? <GlamLoader label="Cargando sucursales…" /> : null}
             {rows.length && !shown.length ? <p className="page-kicker">Ninguna sucursal con este filtro.</p> : null}
             {shown.map((row) => {
               const order = row.inTransit;
@@ -483,7 +488,7 @@ export function RestockInboxPage() {
                         <>
                           <span className="pos-day-stat">
                             <small>Productos</small>
-                            <b>{order.items?.length ?? 0}</b>
+                            <b>{order.itemsCount ?? order.items?.length ?? 0}</b>
                           </span>
                           <span className="pos-day-stat is-total">
                             <small>Pedido</small>
