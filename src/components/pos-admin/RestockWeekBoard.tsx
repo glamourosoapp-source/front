@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, Chip, Tooltip } from "@mui/material";
-import { ArrowRight, CheckCircle2, ClipboardList, Package, PackageCheck, Truck } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardList, Package, PackageCheck, Truck, UserRound } from "lucide-react";
 import { RESTOCK_ORDER_STATUS } from "@glamouroso/shared/constants";
 import { editedSourceLabel, type FactoryBoardRow } from "@glamouroso/shared";
 import { formatMoney } from "@/lib/format-money";
@@ -72,7 +72,7 @@ interface WeekRow {
   step: WeekStep;
   /** Id del pedido que manda en la tarjeta: el abierto o el enviado de esta semana. */
   orderId: string | null;
-  /** El mismo pedido como viene en la lista (folio, total, partidas); puede faltar. */
+  /** El mismo pedido como viene en la lista (folio, total, partidas, camión y chofer); puede faltar. */
   order: RestockOrder | null;
   sentAt: string | null;
   /** Enviado hace más de `STUCK_DAYS` y sin confirmar la llegada. */
@@ -338,6 +338,24 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
                           <strong>Enviado el {formatSentAt(row.sentAt)}</strong>
                         </span>
                       </span>
+                      {order?.truckEntry?.name || order?.driverEntry?.name ? (
+                        <span>
+                          <UserRound size={15} className="pos-branch-status-icon" />
+                          <span>
+                            {order.truckEntry?.name ? (
+                              <>
+                                Camión <strong>{order.truckEntry.name}</strong>
+                              </>
+                            ) : null}
+                            {order.truckEntry?.name && order.driverEntry?.name ? " · " : null}
+                            {order.driverEntry?.name ? (
+                              <>
+                                Chofer <strong>{order.driverEntry.name}</strong>
+                              </>
+                            ) : null}
+                          </span>
+                        </span>
+                      ) : null}
                       <span className={row.late ? undefined : "pos-branch-muted"}>
                         <PackageCheck size={15} className="pos-branch-status-icon" />
                         {step === "done" ? (
