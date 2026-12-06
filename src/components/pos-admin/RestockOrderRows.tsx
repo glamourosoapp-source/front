@@ -10,8 +10,8 @@ import { RestockOrderDetail } from "./RestockOrderCard";
 import { RestockOrderActions } from "./RestockOrderActions";
 import {
   RESTOCK_ORIGIN_LABELS,
-  RESTOCK_STATUS_COLORS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusColor,
+  restockStatusLabel,
   formatDate,
   formatDateTime,
   isAwaitingFactoryArrival,
@@ -20,6 +20,7 @@ import {
   RESTOCK_FOLIO_COLOR,
   restockFolio,
 } from "./pos-labels";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 interface RestockOrderRowsProps {
   orders: RestockOrder[];
@@ -55,6 +56,7 @@ function outcome(order: RestockOrder): string {
  * llegó, con sus notas y devoluciones.
  */
 export function RestockOrderRows({ orders, canUpdate, canDispatch, onChanged, emptyText, loading = false }: RestockOrderRowsProps) {
+  const flowV2 = useRestockFlowV2();
   const [open, setOpen] = useState<string | null>(null);
 
   if (!orders.length) {
@@ -92,8 +94,8 @@ export function RestockOrderRows({ orders, canUpdate, canDispatch, onChanged, em
                   Pedido del {formatDate(order.createdAt)}
                   <Chip
                     size="small"
-                    label={RESTOCK_STATUS_LABELS[order.status] ?? order.status}
-                    color={RESTOCK_STATUS_COLORS[order.status] ?? "default"}
+                    label={restockStatusLabel(order.status, flowV2)}
+                    color={restockStatusColor(order.status, flowV2)}
                     sx={{ fontStyle: "normal" }}
                   />
                 </span>

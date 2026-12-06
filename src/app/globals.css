@@ -1154,6 +1154,72 @@ textarea {
   border-color: #fecaca;
 }
 
+/* Pedido a fábrica v2: la semana manda el color de la tarjeta. Verde = su
+   pedido ya salió de fábrica esta semana; ámbar = todavía no se le envía;
+   azul Glamouroso = fábrica lo está preparando. */
+.restock-light.is-sent,
+.restock-light.is-done {
+  --light: #16a34a;
+  --light-soft: #dcfce7;
+}
+
+.restock-light.is-preparing {
+  --light: #06a6e0;
+  --light-soft: #d4f0fa;
+}
+
+.restock-light.is-idle {
+  --light: #94a3b8;
+  --light-soft: #f1f5f9;
+}
+
+/* "En preparación" no cabe en el ancho del foco de tienda: aquí todas las
+   luces miden lo mismo para que las tarjetas queden alineadas. */
+.restock-week .restock-light {
+  width: 112px;
+}
+
+/* Laten solo lo que está en marcha (en camino y en preparación). */
+.restock-light.is-done .store-light-dot::before,
+.restock-light.is-done .store-light-dot::after,
+.restock-light.is-idle .store-light-dot::before,
+.restock-light.is-idle .store-light-dot::after {
+  animation: none;
+  opacity: 0;
+}
+
+.restock-branch.is-sent,
+.restock-branch.is-done {
+  border-color: #86efac;
+  border-left: 5px solid #16a34a;
+  background: #f0fdf4;
+}
+
+.restock-branch.is-pending {
+  border-color: #fcd34d;
+  border-left: 5px solid #d97706;
+  background: #fffbeb;
+}
+
+.restock-branch.is-preparing {
+  border-color: #9fdcf3;
+  border-left: 5px solid #06a6e0;
+}
+
+.restock-branch.is-transit {
+  border-left: 5px solid #0284c7;
+}
+
+.restock-branch.is-stuck {
+  border-left: 5px solid #dc2626;
+}
+
+.restock-branch.is-sent .pos-day-stat,
+.restock-branch.is-done .pos-day-stat,
+.restock-branch.is-pending .pos-day-stat {
+  background: rgba(255, 255, 255, 0.7);
+}
+
 /* Vista Resumen: los productos del pedido agrupados por cómo surte fábrica. */
 .restock-summary {
   display: grid;

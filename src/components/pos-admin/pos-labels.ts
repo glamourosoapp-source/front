@@ -1,6 +1,6 @@
 import { config } from "@/config";
 import { BRANCH_TYPES, RESTOCK_ORDER_STATUS, RESTOCK_ORIGIN } from "@glamouroso/shared/constants";
-import type { BranchHealthLevel } from "@glamouroso/shared";
+import { restockStatusLabelV2, type BranchHealthLevel } from "@glamouroso/shared";
 import type { RestockOrder } from "@/types";
 import { formatQuantity } from "@/lib/format-money";
 
@@ -49,6 +49,72 @@ export const RESTOCK_STATUS_COLORS: Record<
   [RESTOCK_ORDER_STATUS.RECEIVED]: "success",
   [RESTOCK_ORDER_STATUS.CANCELLED]: "error",
 };
+
+/**
+ * Estados con el pedido a fábrica v2, los mismos de la app de fábrica. Lo ya
+ * enviado va en verde (como la tarjeta de la sucursal en Faltantes y surtido)
+ * y lo que falta por preparar en ámbar.
+ */
+const RESTOCK_STATUS_COLORS_V2: typeof RESTOCK_STATUS_COLORS = {
+  [RESTOCK_ORDER_STATUS.PENDING]: "warning",
+  [RESTOCK_ORDER_STATUS.APPROVED]: "warning",
+  [RESTOCK_ORDER_STATUS.PREPARING]: "primary",
+  [RESTOCK_ORDER_STATUS.SENT]: "success",
+  [RESTOCK_ORDER_STATUS.RECEIVED]: "success",
+  [RESTOCK_ORDER_STATUS.CANCELLED]: "error",
+};
+
+/** Nombre del estado: con el flujo v2, el de la app de fábrica; sin él, el de siempre. */
+export function restockStatusLabel(status: string, flowV2: boolean): string {
+  return flowV2 ? restockStatusLabelV2(status) : (RESTOCK_STATUS_LABELS[status] ?? status);
+}
+
+export function restockStatusColor(
+  status: string,
+  flowV2: boolean
+): "default" | "primary" | "warning" | "success" | "error" {
+  return (flowV2 ? RESTOCK_STATUS_COLORS_V2 : RESTOCK_STATUS_COLORS)[status] ?? "default";
+}
+
+/** Opciones del filtro de estado (una por etiqueta, como `RESTOCK_STATUS_FILTER_OPTIONS`). */
+export function restockStatusFilterOptions(flowV2: boolean): Array<{ value: string; label: string }> {
+  if (!flowV2) return RESTOCK_STATUS_FILTER_OPTIONS;
+  return Object.values(RESTOCK_ORDER_STATUS)
+    .map((value) => ({ value: value as string, label: restockStatusLabelV2(value) }))
+    .filter((option, index, all) => all.findIndex((other) => other.label === option.label) === index);
+}
+
+/**
+ * Orden de la lista de pedidos: arriba lo que está en marcha (ya enviado y
+ * esperando que se confirme la llegada, luego lo que fábrica prepara) y debajo
+ * el resto, que conserva su orden por fecha.
+ */
+export function restockActiveRank(order: Pick<RestockOrder, "status">, flowV2: boolean): number {
+  if (order.status === RESTOCK_ORDER_STATUS.SENT) return 0;
+  if (order.status === RESTOCK_ORDER_STATUS.PREPARING) return 1;
+  if (!flowV2 && order.status === RESTOCK_ORDER_STATUS.APPROVED) return 1;
+  return 2;
+}
+
+/** "viernes, 4 dic, 10:15 a.m.": el día y la hora en que salió de fábrica. */
+export function formatSentAt(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("es-MX", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** ¿Salió de fábrica en la semana del punto de venta (viernes a jueves) que corre hoy? */
+export function sentThisPosWeek(sentAt: string | null | undefined): boolean {
+  if (!sentAt) return false;
+  return businessDayOf(sentAt) >= posWeekStart(businessDayOf(new Date().toISOString()));
+}
 
 export const RESTOCK_ORIGIN_LABELS: Record<string, string> = {
   [RESTOCK_ORIGIN.SHORTAGE_AUTO]: "Corte automático",

@@ -9,8 +9,8 @@ import type { RestockOrder } from "@/types";
 import {
   RESTOCK_FOLIO_COLOR,
   RESTOCK_ORIGIN_LABELS,
-  RESTOCK_STATUS_COLORS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusColor,
+  restockStatusLabel,
   formatDateTime,
   isAwaitingFactoryArrival,
   relativeDays,
@@ -19,6 +19,7 @@ import {
   restockSentDetail,
 } from "./pos-labels";
 import { RestockOrderActions, isOpenRestockOrder } from "./RestockOrderActions";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 interface RestockOrdersTableProps {
   orders: RestockOrder[];
@@ -34,8 +35,10 @@ interface RestockOrdersTableProps {
 }
 
 /** "Recibido 28 sep" / "Enviado por fábrica 30 oct · Juan" / "Salió 12 sep" / "—". */
-function arrivalLabel(order: RestockOrder): string {
+function arrivalLabel(order: RestockOrder, flowV2: boolean): string {
   if (order.receivedAt) return `Recibido ${formatDateTime(order.receivedAt)}`;
+  // Flujo v2: "En camino" ya está en el estado; aquí va cuándo salió y quién lo envió.
+  if (flowV2 && order.sentAt) return `Salió ${restockSentDetail(order)}`;
   if (order.status === RESTOCK_ORDER_STATUS.SENT && order.sentAt) return `Enviado por fábrica ${restockSentDetail(order)}`;
   if (order.sentAt) return `${config.factoryModuleEnabled ? "Enviado" : "Salió"} ${formatDateTime(order.sentAt)}`;
   return "—";
@@ -57,6 +60,7 @@ export function RestockOrdersTable({
   emptyText,
   loading = false,
 }: RestockOrdersTableProps) {
+  const flowV2 = useRestockFlowV2();
   const router = useRouter();
 
   return (
@@ -120,8 +124,8 @@ export function RestockOrdersTable({
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                     <Chip
                       size="small"
-                      label={RESTOCK_STATUS_LABELS[order.status] ?? order.status}
-                      color={RESTOCK_STATUS_COLORS[order.status] ?? "default"}
+                      label={restockStatusLabel(order.status, flowV2)}
+                      color={restockStatusColor(order.status, flowV2)}
                     />
                     {returns.length ? (
                       <Chip
@@ -151,7 +155,7 @@ export function RestockOrdersTable({
                   {order.total != null ? formatMoney(order.total) : "—"}
                 </td>
                 <td className="page-kicker" style={{ margin: 0, whiteSpace: "nowrap" }}>
-                  {arrivalLabel(order)}
+                  {arrivalLabel(order, flowV2)}
                 </td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   <RestockOrderActions

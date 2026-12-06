@@ -14,8 +14,8 @@ import type { FactoryReturn, FactoryReturnItem, RestockOrder } from "@/types";
 import {
   BRANCH_TYPE_COPY,
   RESTOCK_ORIGIN_LABELS,
-  RESTOCK_STATUS_COLORS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusColor,
+  restockStatusLabel,
   formatDateTime,
   isAwaitingFactoryArrival,
   packQtyLabel,
@@ -25,6 +25,7 @@ import {
 } from "./pos-labels";
 import { useFactoryFormDownload } from "./useFactoryFormDownload";
 import { RestockChargesSummary } from "./RestockChargesEditor";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 const RETURN_RED = "#b91c1c";
 
@@ -238,6 +239,7 @@ export function RestockOrderCard({
   showBranch = true,
   linkBranch = false,
 }: RestockOrderCardProps) {
+  const flowV2 = useRestockFlowV2();
   const { download: downloadForm, downloading: downloadingForm } = useFactoryFormDownload();
   const branchHref = order.branch
     ? `${
@@ -266,9 +268,9 @@ export function RestockOrderCard({
             <strong>Pedido del {formatDateTime(order.createdAt)}</strong>
           )}
           <Chip
-            label={RESTOCK_STATUS_LABELS[order.status] ?? order.status}
+            label={restockStatusLabel(order.status, flowV2)}
             size="small"
-            color={RESTOCK_STATUS_COLORS[order.status] ?? "default"}
+            color={restockStatusColor(order.status, flowV2)}
           />
           <Chip
             label={RESTOCK_ORIGIN_LABELS[order.origin] ?? order.origin}
