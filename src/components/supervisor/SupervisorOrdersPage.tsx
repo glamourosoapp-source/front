@@ -9,7 +9,8 @@ import { httpClient, getApiErrorMessage } from "@/services/http-client";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { isAwaitingRestockOrder } from "@/components/pos-admin/RestockOrderActions";
 import { blockingRestockOrder } from "@/components/pos-admin/RestockAwaitingDialog";
-import { formatDateTime, relativeDays, restockSentDetail } from "@/components/pos-admin/pos-labels";
+import { formatDateTime, relativeDays, restockSentDetail, restockStatusLabel } from "@/components/pos-admin/pos-labels";
+import { useRestockFlowV2 } from "@/components/pos-admin/useRestockFlowV2";
 import { usePosLinks } from "@/components/pos-admin/pos-links";
 import { useSupervisorScope } from "@/lib/supervisor-scope";
 import type { Branch, BranchShortage, ListResponse, RestockOrder } from "@/types";
@@ -21,6 +22,12 @@ import type { Branch, BranchShortage, ListResponse, RestockOrder } from "@/types
  * - `transit`: ya se envió a fábrica y no ha llegado (En camino; si fábrica
  *   ya lo mandó, la tarjeta dice "Enviado por fábrica" con cuándo y quién);
  * - `ok`: sin faltante ni pedido abierto (Al día).
+ *
+ * Con el pedido a fábrica v2 ya nadie manda pedidos desde aquí (fábrica elige
+ * qué preparar con el faltante y el Back rechaza "Revisar y enviar"), así que
+ * la pantalla solo informa: `pending` es "Por preparar" (faltante o un pedido
+ * que fábrica todavía no toma; no hay `draft`) y `transit` es "En proceso"
+ * (En preparación o En camino). Ninguna tarjeta abre la revisión.
  */
 type Step = "draft" | "pending" | "transit" | "ok" | "loading";
 type Filter = "todo" | "draft" | "pending" | "transit" | "ok";
@@ -43,12 +50,30 @@ interface Row {
   missing: number | null;
 }
 
-function OrderCard({ row }: { row: Row }) {
+function OrderCard({ row, flowV2 }: { row: Row; flowV2: boolean }) {
   const links = usePosLinks();
   const { branch, step, order, missing } = row;
-  const href = step === "transit" && order ? links.orderSheet(order.id) : links.review(branch.id);
-  const detail =
-    step === "draft" && order
+  // Flujo v2: con pedido se abre su hoja; sin pedido no hay nada que abrir.
+  const href = flowV2
+    ? order
+      ? links.orderSheet(order.id)
+      : null
+    : step === "transit" && order
+      ? links.orderSheet(order.id)
+      : links.review(branch.id);
+  const detail = flowV2
+    ? step === "transit" && order
+      ? order.status === RESTOCK_ORDER_STATUS.SENT && order.sentAt
+        ? `Salió de fábrica ${restockSentDetail(order)} · ${relativeDays(order.sentAt)}`
+        : `Fábrica lo está preparando · pedido del ${formatDateTime(order.createdAt)}`
+      : step === "pending" && order
+        ? `Pedido del ${formatDateTime(order.createdAt)} · fábrica todavía no lo prepara`
+        : step === "pending"
+          ? `${missing} ${missing === 1 ? "producto" : "productos"} de faltante · fábrica elige cuándo prepararlo`
+          : step === "ok"
+            ? "Completa en su stock"
+            : "Calculando el faltante…"
+    : step === "draft" && order
       ? `Creado ${formatDateTime(order.createdAt)} · sin enviar`
       : step === "transit" && order
         ? order.status === RESTOCK_ORDER_STATUS.SENT && order.sentAt
@@ -59,12 +84,24 @@ function OrderCard({ row }: { row: Row }) {
           : step === "ok"
             ? "Completa en su stock"
             : "Calculando el faltante…";
-  const action =
-    step === "draft" ? "Revisar y enviar" : step === "transit" ? "Ver pedido" : "Hacer pedido";
+  const action = flowV2
+    ? "Ver pedido"
+    : step === "draft"
+      ? "Revisar y enviar"
+      : step === "transit"
+        ? "Ver pedido"
+        : "Hacer pedido";
   const Icon = step === "ok" ? CheckCircle2 : step === "transit" ? Truck : step === "draft" ? Send : ClipboardList;
+  // Con v2 la etiqueta es el estado del pedido (En preparación / En camino), como en la app de fábrica.
+  const pill =
+    flowV2 && step === "transit" && order
+      ? restockStatusLabel(order.status, true)
+      : flowV2 && step === "pending"
+        ? "Por preparar"
+        : STEP_LABELS[step];
 
-  return (
-    <Link href={href} className={`sup-card sup-order is-${step}`}>
+  const body = (
+    <>
       <div className="sup-branch-head">
         <span className={`sup-light is-step-${step}`} aria-hidden>
           <Icon size={16} />
@@ -73,14 +110,25 @@ function OrderCard({ row }: { row: Row }) {
           <strong>{branch.name}</strong>
           <small>{[branch.code, branch.city].filter(Boolean).join(" · ")}</small>
         </div>
-        <span className={`sup-pill is-step-${step}`}>{STEP_LABELS[step]}</span>
+        <span className={`sup-pill is-step-${step}`}>{pill}</span>
       </div>
       <p className="sup-order-detail">{detail}</p>
-      <span className="sup-card-link">
-        {action}
-        <ChevronRight size={16} />
-      </span>
+      {href ? (
+        <span className="sup-card-link">
+          {action}
+          <ChevronRight size={16} />
+        </span>
+      ) : null}
+    </>
+  );
+
+  // Sin nada que abrir (v2: faltante que fábrica todavía no toma), la tarjeta solo informa.
+  return href ? (
+    <Link href={href} className={`sup-card sup-order is-${step}`}>
+      {body}
     </Link>
+  ) : (
+    <div className={`sup-card sup-order is-${step}`}>{body}</div>
   );
 }
 
@@ -93,6 +141,7 @@ function OrderCard({ row }: { row: Row }) {
 export function SupervisorOrdersPage() {
   const { subscribe } = useRealtime();
   const { allows } = useSupervisorScope();
+  const flowV2 = useRestockFlowV2();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [orders, setOrders] = useState<RestockOrder[]>([]);
   const [missingByBranch, setMissingByBranch] = useState<Record<string, number | null>>({});
@@ -105,7 +154,8 @@ export function SupervisorOrdersPage() {
     try {
       const [branchList, orderList] = await Promise.all([
         httpClient.get<ListResponse<Branch>>("/pos/branches", { limit: 200, isActive: "true" }),
-        httpClient.get<ListResponse<RestockOrder>>("/pos/restock/orders", { limit: 100 }),
+        // Solo el encabezado de cada pedido (lista resumida): las tarjetas no usan las partidas.
+        httpClient.get<ListResponse<RestockOrder>>("/pos/restock/orders", { limit: 100, summary: "true" }),
       ]);
       // Con matriz, solo las sucursales donde tiene la casilla Pedidos.
       const stores = branchList.items.filter(
@@ -151,13 +201,20 @@ export function SupervisorOrdersPage() {
           const awaiting = orders.filter((order) => order.branchId === branch.id && isAwaitingRestockOrder(order));
           // Igual que la revisión: con algo ya enviado manda ese (en camino);
           // solo si todo lo abierto está sin enviar, es un pedido por enviar.
-          const sent = awaiting.filter((order) => order.status !== RESTOCK_ORDER_STATUS.PENDING);
+          // Con v2 "en proceso" es lo que fábrica ya tomó (En preparación o En camino).
+          const sent = awaiting.filter(
+            (order) =>
+              order.status !== RESTOCK_ORDER_STATUS.PENDING &&
+              !(flowV2 && order.status === RESTOCK_ORDER_STATUS.APPROVED)
+          );
           const order = blockingRestockOrder(sent.length ? sent : awaiting);
           const missing = missingByBranch[branch.id] ?? null;
           const step: Step = order
             ? sent.length
               ? "transit"
-              : "draft"
+              : flowV2
+                ? "pending"
+                : "draft"
             : missing === null
               ? "loading"
               : missing > 0
@@ -166,7 +223,7 @@ export function SupervisorOrdersPage() {
           return { branch, step, order, missing };
         })
         .sort((a, b) => STEP_ORDER[a.step] - STEP_ORDER[b.step] || a.branch.name.localeCompare(b.branch.name)),
-    [branches, orders, missingByBranch]
+    [branches, orders, missingByBranch, flowV2]
   );
 
   const counts = useMemo(() => {
@@ -180,27 +237,38 @@ export function SupervisorOrdersPage() {
     return !term || `${row.branch.code} ${row.branch.name} ${row.branch.city ?? ""}`.toLowerCase().includes(term);
   });
 
-  const filters: Array<{ key: Filter; label: string }> = [
-    { key: "todo", label: "Todas" },
-    { key: "draft", label: "Por enviar" },
-    { key: "pending", label: "Por pedir" },
-    { key: "transit", label: "En camino" },
-    { key: "ok", label: "Al día" },
-  ];
+  const filters: Array<{ key: Filter; label: string }> = flowV2
+    ? [
+        { key: "todo", label: "Todas" },
+        { key: "pending", label: "Por preparar" },
+        { key: "transit", label: "En proceso" },
+        { key: "ok", label: "Al día" },
+      ]
+    : [
+        { key: "todo", label: "Todas" },
+        { key: "draft", label: "Por enviar" },
+        { key: "pending", label: "Por pedir" },
+        { key: "transit", label: "En camino" },
+        { key: "ok", label: "Al día" },
+      ];
 
   return (
     <div className="sup-page">
       <div className="sup-page-head">
         <div>
           <h1>Pedidos a fábrica</h1>
-          <p>Abre una sucursal para revisar su pedido, ajustar cantidades y enviarlo.</p>
+          <p>
+            {flowV2
+              ? "Fábrica elige qué preparar con el faltante de cada sucursal. Aquí ves en qué va cada pedido."
+              : "Abre una sucursal para revisar su pedido, ajustar cantidades y enviarlo."}
+          </p>
         </div>
         <button type="button" className="sup-icon-button" onClick={() => void load()} disabled={loading} aria-label="Actualizar">
           <RefreshCw size={18} className={loading ? "sup-spin" : undefined} />
         </button>
       </div>
 
-      <div className="sup-summary is-five" role="tablist" aria-label="Filtrar por paso">
+      <div className={`sup-summary${flowV2 ? "" : " is-five"}`} role="tablist" aria-label="Filtrar por paso">
         {filters.map(({ key, label }) => (
           <button
             key={key}
@@ -232,7 +300,7 @@ export function SupervisorOrdersPage() {
 
       <div className="sup-grid">
         {shown.map((row) => (
-          <OrderCard key={row.branch.id} row={row} />
+          <OrderCard key={row.branch.id} row={row} flowV2={flowV2} />
         ))}
       </div>
     </div>
