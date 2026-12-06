@@ -129,6 +129,12 @@ export const queryRestockOrdersSchema = paginationSchema.extend({
       z.null(),
     ])
     .optional(),
+  /**
+   * Solo el encabezado de cada pedido con `itemsCount` (sin partidas ni
+   * devoluciones): las bandejas que pintan una tarjeta por sucursal no bajan
+   * miles de renglones.
+   */
+  summary: z.union([z.boolean(), z.enum(["true", "false"])]).optional(),
   /** Día de negocio del pedido (YYYY-MM-DD), inclusive en ambos extremos. */
   from: z
     .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato YYYY-MM-DD"), z.literal(""), z.null()])

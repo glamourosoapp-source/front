@@ -799,6 +799,8 @@ export interface RestockOrder {
   returnedBidonColorQty?: number | string | null;
   returnedBlueBoxQty?: number | string | null;
   items?: RestockOrderItem[];
+  /** Cuántas partidas tiene; viene en la lista resumida (`summary`), que no trae `items`. */
+  itemsCount?: number;
   /** Devoluciones a fábrica ligadas a este pedido: lo que el transportista se llevó de regreso. */
   returns?: FactoryReturn[];
   /**

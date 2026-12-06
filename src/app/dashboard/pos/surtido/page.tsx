@@ -2,11 +2,12 @@
 
 import { Suspense } from "react";
 import { RestockInboxPage } from "@/components/pos-admin/RestockInboxPage";
+import { GlamLoader } from "@/components/ui/GlamLoader";
 
 /** `RestockInboxPage` lee `?vista=` con `useSearchParams`: va dentro de `Suspense`. */
 export default function PosSurtidoPage() {
   return (
-    <Suspense fallback={<p className="page-kicker">Cargando...</p>}>
+    <Suspense fallback={<GlamLoader label="Cargando…" />}>
       <RestockInboxPage />
     </Suspense>
   );

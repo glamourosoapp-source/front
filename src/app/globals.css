@@ -5565,3 +5565,173 @@ textarea.input {
     text-overflow: ellipsis;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Cargador de Glamouroso (`GlamLoader`): la "G" del logo se llena de líquido
+   y suelta burbujas. El logo es la máscara; el líquido sube dentro de ella.
+   --------------------------------------------------------------------------- */
+.glam-loader {
+  --glam-loader-w: 78px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.glam-loader.is-sm {
+  --glam-loader-w: 48px;
+  gap: 8px;
+  padding: 16px 12px;
+  font-size: 12px;
+}
+
+.glam-loader.is-lg {
+  --glam-loader-w: 120px;
+  gap: 18px;
+  padding: 72px 16px;
+  font-size: 15px;
+}
+
+/* Proporción de la "G" (65.93 × 87.75) y aire arriba para las burbujas. */
+.glam-loader-stage {
+  position: relative;
+  width: var(--glam-loader-w);
+  height: calc(var(--glam-loader-w) * 1.331);
+  margin-top: calc(var(--glam-loader-w) * 0.5);
+}
+
+.glam-loader-mark {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #d4f0fa;
+  -webkit-mask: url("/branding/glamouroso-logo-g-azul.svg") center / contain no-repeat;
+  mask: url("/branding/glamouroso-logo-g-azul.svg") center / contain no-repeat;
+}
+
+/* El líquido: sube hasta llenar la letra, se queda un momento y vuelve a empezar. */
+.glam-loader-liquid {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3cc4f2 0%, #06a6e0 55%, #0487c4 100%);
+  transform: translateY(104%);
+  animation: glam-loader-fill 3.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+/* Olas: dos "cuadros" redondeados que giran sobre la superficie y la recortan
+   con el color del fondo de la letra. */
+.glam-loader-liquid::before,
+.glam-loader-liquid::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--glam-loader-w) * 0.1);
+  width: calc(var(--glam-loader-w) * 3);
+  height: calc(var(--glam-loader-w) * 3);
+  margin-left: calc(var(--glam-loader-w) * -1.5);
+  border-radius: 43%;
+  background: #d4f0fa;
+  animation: glam-loader-wave 4.5s linear infinite;
+}
+
+.glam-loader-liquid::after {
+  border-radius: 39%;
+  background: rgba(212, 240, 250, 0.55);
+  animation-duration: 7s;
+  animation-direction: reverse;
+}
+
+/* Burbujas dentro del líquido. */
+.glam-loader-liquid i {
+  position: absolute;
+  bottom: 4%;
+  width: calc(var(--glam-loader-w) * 0.075);
+  height: calc(var(--glam-loader-w) * 0.075);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  animation: glam-loader-bubble-in 1.9s ease-in infinite;
+}
+
+.glam-loader-liquid i:nth-child(1) { left: 22%; animation-delay: 0.1s; }
+.glam-loader-liquid i:nth-child(2) { left: 46%; animation-delay: 0.7s; width: calc(var(--glam-loader-w) * 0.055); height: calc(var(--glam-loader-w) * 0.055); }
+.glam-loader-liquid i:nth-child(3) { left: 66%; animation-delay: 1.2s; }
+.glam-loader-liquid i:nth-child(4) { left: 82%; animation-delay: 0.4s; width: calc(var(--glam-loader-w) * 0.05); height: calc(var(--glam-loader-w) * 0.05); }
+
+/* Burbujas que salen por arriba de la letra. */
+.glam-loader-out {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+}
+
+.glam-loader-out i {
+  position: absolute;
+  bottom: calc(var(--glam-loader-w) * -0.12);
+  width: calc(var(--glam-loader-w) * 0.13);
+  height: calc(var(--glam-loader-w) * 0.13);
+  border-radius: 50%;
+  border: 1.5px solid #22b6eb;
+  background: radial-gradient(circle at 32% 30%, #fff 0 18%, rgba(34, 182, 235, 0.18) 40%);
+  opacity: 0;
+  animation: glam-loader-bubble-out 3.2s ease-out infinite;
+}
+
+.glam-loader-out i:nth-child(1) { left: 14%; animation-delay: 1.5s; }
+.glam-loader-out i:nth-child(2) { left: 38%; animation-delay: 2s; width: calc(var(--glam-loader-w) * 0.09); height: calc(var(--glam-loader-w) * 0.09); }
+.glam-loader-out i:nth-child(3) { left: 58%; animation-delay: 1.75s; width: calc(var(--glam-loader-w) * 0.17); height: calc(var(--glam-loader-w) * 0.17); }
+.glam-loader-out i:nth-child(4) { left: 78%; animation-delay: 2.3s; width: calc(var(--glam-loader-w) * 0.08); height: calc(var(--glam-loader-w) * 0.08); }
+.glam-loader-out i:nth-child(5) { left: 30%; animation-delay: 2.6s; width: calc(var(--glam-loader-w) * 0.07); height: calc(var(--glam-loader-w) * 0.07); }
+
+.glam-loader-label {
+  letter-spacing: 0.01em;
+}
+
+@keyframes glam-loader-fill {
+  0% { transform: translateY(104%); opacity: 1; }
+  68% { transform: translateY(-12%); opacity: 1; }
+  88% { transform: translateY(-12%); opacity: 1; }
+  100% { transform: translateY(-12%); opacity: 0; }
+}
+
+@keyframes glam-loader-wave {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes glam-loader-bubble-in {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(calc(var(--glam-loader-w) * -1.15)) scale(1.1); opacity: 0; }
+}
+
+@keyframes glam-loader-bubble-out {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  12% { opacity: 0.95; }
+  60% { opacity: 0.8; }
+  100% { transform: translate(calc(var(--glam-loader-w) * 0.08), calc(var(--glam-loader-w) * -0.55)) scale(1.15); opacity: 0; }
+}
+
+/* Sin animaciones: la letra llena y quieta. */
+@media (prefers-reduced-motion: reduce) {
+  .glam-loader-liquid,
+  .glam-loader-liquid::before,
+  .glam-loader-liquid::after,
+  .glam-loader-liquid i,
+  .glam-loader-out i {
+    animation: none;
+  }
+
+  .glam-loader-liquid {
+    transform: translateY(0);
+  }
+
+  .glam-loader-liquid::before,
+  .glam-loader-liquid::after {
+    display: none;
+  }
+}
