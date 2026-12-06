@@ -79,9 +79,12 @@ interface RestockOrderActionsProps {
  * No hay "Aprobar" ni "Enviado a sucursal": nadie actúa sobre un pedido
  * aprobado y los dos botones de entrada dejaban el pedido en estados distintos.
  * Con fábrica prendida se conserva el flujo de fábrica (aprobar y enviar).
- * Con el pedido a fábrica v2 un pendiente ("Por preparar") no tiene acción
- * principal: fábrica elige qué preparar y el Back ya no acepta "Revisar y
- * enviar" (409). "Recibir" sigue en el menú por si ya llegó.
+ * Con el pedido a fábrica v2 un pedido abierto ("Por preparar" o "En
+ * preparación") no tiene acción principal: fábrica elige qué preparar (el Back
+ * ya no acepta "Revisar y enviar", 409) y mientras lo surte todavía no sale, así
+ * que "Recibir" de un clic lo sacaría de la app de fábrica a medio surtir. La
+ * acción vuelve con "Confirmar llegada" cuando fábrica lo marca En camino;
+ * "Recibir" queda en el menú por si llegó sin que fábrica lo marcara.
  */
 export function RestockOrderActions({
   order,
@@ -191,8 +194,9 @@ export function RestockOrderActions({
         </Button>
       );
     }
-  } else if (pending && flowV2) {
-    // Flujo v2: el panel ya no manda pedidos, fábrica los elige. Sin acción principal.
+  } else if (open && flowV2) {
+    // Flujo v2: el panel ya no manda pedidos (fábrica los elige) y uno en
+    // preparación todavía no sale de fábrica. Sin acción principal.
     primary = null;
   } else if (pending && canUpdate) {
     // Un pedido "Por enviar" se revisa antes de mandarlo: la revisión lo abre a él.
@@ -261,11 +265,14 @@ export function RestockOrderActions({
       </MenuItem>
     );
   }
-  if (!factoryOn && pending && dispatch) {
+  if (!factoryOn && dispatch && (pending || (flowV2 && open))) {
     menuItems.push(
       <MenuItem key="arrival" component={Link} href={links.arrival(order)} onClick={closeMenu}>
         <ListItemIcon><PackagePlus size={16} /></ListItemIcon>
-        <ListItemText primary="Recibir" secondary="Si ya llegó sin haberlo enviado aquí" />
+        <ListItemText
+          primary="Recibir"
+          secondary={flowV2 ? "Si ya llegó sin que fábrica lo marcara enviado" : "Si ya llegó sin haberlo enviado aquí"}
+        />
       </MenuItem>
     );
   }
