@@ -91,6 +91,8 @@ export function RestockOrderActions({
   const [confirm, setConfirm] = useState<"cancel" | "receive" | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [sending, setSending] = useState(false);
+  /** La lista resumida no trae partidas: el diálogo de envío las pide al abrirse. */
+  const [fullOrder, setFullOrder] = useState<RestockOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const { download, downloading } = useFactoryFormDownload();
   const links = usePosLinks();
@@ -111,6 +113,22 @@ export function RestockOrderActions({
   const canCancel = canUpdate && open && !cancelBlocker;
   // Lo que fábrica envió y no se ha confirmado se corrige al confirmar la llegada.
   const canCorrect = dispatch && ((sent && !awaitingArrival) || received);
+
+  async function openSend() {
+    if (order.items) {
+      setSending(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      setFullOrder(await httpClient.get<RestockOrder>(`/pos/restock/orders/${order.id}`));
+      setSending(true);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "No se pudo abrir el pedido"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function run(action: "approve" | "cancel" | "receive") {
     setBusy(true);
@@ -253,7 +271,7 @@ export function RestockOrderActions({
         key="send"
         onClick={() => {
           closeMenu();
-          setSending(true);
+          void openSend();
         }}
       >
         <ListItemIcon><Send size={16} /></ListItemIcon>
@@ -391,7 +409,7 @@ export function RestockOrderActions({
 
       {sending ? (
         <RestockSendDialog
-          order={order}
+          order={order.items ? order : (fullOrder ?? order)}
           editHref={links.orderSheet(order.id, true)}
           onClose={() => setSending(false)}
           onSent={() => {

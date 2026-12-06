@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, MenuItem, Tab, Tabs, TextField, Tooltip } from "@mui/material";
@@ -17,11 +17,11 @@ import { FilterBar, FilterDateRange, FilterMeta, FilterSearch, FilterSegmented, 
 import { RestockOrdersTable } from "./RestockOrdersTable";
 import { RestockWeekBoard } from "./RestockWeekBoard";
 import { GlamLoader } from "@/components/ui/GlamLoader";
+import { ListPagination } from "@/components/ui/ListPagination";
 import { useRestockFlowV2 } from "./useRestockFlowV2";
 import { isAwaitingRestockOrder, isOpenRestockOrder, restockArrivalHref } from "./RestockOrderActions";
 import { blockingRestockOrder } from "./RestockAwaitingDialog";
 import {
-  restockActiveRank,
   restockStatusFilterOptions,
   restockStatusLabel,
   businessDayOf,
@@ -36,6 +36,9 @@ import {
   RESTOCK_FOLIO_COLOR,
   restockFolio,
 } from "./pos-labels";
+
+/** Pedidos por página en la pestaña Pedidos. */
+const ORDERS_PER_PAGE = 25;
 
 const RANGES: DateRangeOption[] = [
   { key: "todo", label: "Todo", days: null },
@@ -133,6 +136,9 @@ export function RestockInboxPage() {
   const [range, setRange] = useState({ from: "", to: "" });
   const [orders, setOrders] = useState<RestockOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [page, setPage] = useState(1);
+  const [ordersMeta, setOrdersMeta] = useState({ total: 0, totalPages: 1 });
+  const ordersTop = useRef<HTMLDivElement | null>(null);
 
   function selectView(next: View) {
     const query = new URLSearchParams(searchParams.toString());
@@ -179,32 +185,41 @@ export function RestockInboxPage() {
     }
   }, [canView, flowV2]);
 
-  const loadOrders = useCallback(async () => {
-    if (!canView) return;
-    setLoadingOrders(true);
-    try {
-      const result = await httpClient.get<ListResponse<RestockOrder>>("/pos/restock/orders", {
-        limit: 100,
-        ...(branchFilter ? { branchId: branchFilter } : {}),
-        ...(status ? { status } : {}),
-        ...(range.from ? { from: range.from } : {}),
-        ...(range.to ? { to: range.to } : {}),
-      });
-      // El endpoint no filtra "todo menos franquicia": se descartan al recibir.
-      // Arriba lo que está en marcha (enviado sin recibir, en preparación); el resto conserva su orden por fecha.
-      setOrders(
-        result.items
-          .filter((order) => order.origin !== RESTOCK_ORIGIN.FRANCHISE)
-          .map((order, index) => ({ order, index }))
-          .sort((a, b) => restockActiveRank(a.order, flowV2) - restockActiveRank(b.order, flowV2) || a.index - b.index)
-          .map(({ order }) => order)
-      );
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "No se pudieron cargar los pedidos"));
-    } finally {
-      setLoadingOrders(false);
-    }
-  }, [canView, branchFilter, status, range.from, range.to, flowV2]);
+  /**
+   * Una página de pedidos (25), resumida: el servidor filtra, deja fuera
+   * franquicia y ordena con lo que está en marcha arriba, así que la primera
+   * página trae lo que hay que atender. `silent`: recarga por un aviso en vivo,
+   * sin tapar la tabla con el cargador.
+   */
+  const loadOrders = useCallback(
+    async (options: { silent?: boolean } = {}) => {
+      if (!canView) return;
+      if (!options.silent) setLoadingOrders(true);
+      try {
+        const result = await httpClient.get<ListResponse<RestockOrder>>("/pos/restock/orders", {
+          page,
+          limit: ORDERS_PER_PAGE,
+          summary: "true",
+          sort: "active",
+          excludeOrigin: RESTOCK_ORIGIN.FRANCHISE,
+          ...(branchFilter ? { branchId: branchFilter } : {}),
+          ...(status ? { status } : {}),
+          ...(range.from ? { from: range.from } : {}),
+          ...(range.to ? { to: range.to } : {}),
+        });
+        // Un servidor anterior (sin `excludeOrigin`) todavía los manda: se descartan aquí.
+        setOrders(result.items.filter((order) => order.origin !== RESTOCK_ORIGIN.FRANCHISE));
+        setOrdersMeta({ total: result.total, totalPages: Math.max(1, result.totalPages) });
+        // Se quedó en una página que ya no existe (se recibió o canceló lo último): a la última.
+        if (page > 1 && page > Math.max(1, result.totalPages)) setPage(Math.max(1, result.totalPages));
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, "No se pudieron cargar los pedidos"));
+      } finally {
+        setLoadingOrders(false);
+      }
+    },
+    [canView, page, branchFilter, status, range.from, range.to]
+  );
 
   useEffect(() => {
     void loadInbox();
@@ -219,7 +234,7 @@ export function RestockInboxPage() {
     return subscribe((event) => {
       if (event.type === "restock_orders_changed") {
         void loadInbox();
-        if (view === "pedidos") void loadOrders();
+        if (view === "pedidos") void loadOrders({ silent: true });
       }
     });
   }, [subscribe, loadInbox, loadOrders, view]);
@@ -533,7 +548,10 @@ export function RestockInboxPage() {
               size="small"
               label="Sucursal"
               value={branchFilter}
-              onChange={(event) => setBranchFilter(event.target.value)}
+              onChange={(event) => {
+                setBranchFilter(event.target.value);
+                setPage(1);
+              }}
               InputLabelProps={{ shrink: true }}
               SelectProps={{ displayEmpty: true }}
               sx={{ minWidth: 220 }}
@@ -550,7 +568,10 @@ export function RestockInboxPage() {
               size="small"
               label="Estado"
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
               InputLabelProps={{ shrink: true }}
               SelectProps={{ displayEmpty: true }}
               sx={{ minWidth: 200 }}
@@ -567,24 +588,38 @@ export function RestockInboxPage() {
               options={RANGES}
               from={range.from}
               to={range.to}
-              onChange={setRange}
+              onChange={(next) => {
+                setRange(next);
+                setPage(1);
+              }}
               collapsible
             />
             <FilterMeta>
-              <strong>{orders.length}</strong> {orders.length === 1 ? "pedido" : "pedidos"}
+              <strong>{ordersMeta.total.toLocaleString("es-MX")}</strong> {ordersMeta.total === 1 ? "pedido" : "pedidos"}
             </FilterMeta>
           </FilterBar>
+          <div ref={ordersTop} style={{ scrollMarginTop: 96 }} />
           <RestockOrdersTable
             orders={orders}
             canUpdate={canUpdate}
             canDispatch={canDispatch}
             onChanged={() => {
-              void loadOrders();
+              void loadOrders({ silent: true });
               void loadInbox();
             }}
             showBranch
             loading={loadingOrders}
             emptyText="No hay pedidos con este filtro."
+          />
+          <ListPagination
+            page={page}
+            totalPages={ordersMeta.totalPages}
+            total={ordersMeta.total}
+            limit={ORDERS_PER_PAGE}
+            onPageChange={(next) => {
+              setPage(next);
+              ordersTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
           />
         </>
       )}

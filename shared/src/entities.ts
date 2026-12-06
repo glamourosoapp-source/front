@@ -801,6 +801,10 @@ export interface RestockOrder {
   items?: RestockOrderItem[];
   /** Cuántas partidas tiene; viene en la lista resumida (`summary`), que no trae `items`. */
   itemsCount?: number;
+  /** Partidas despachadas por menos de lo pedido; viene en la lista resumida. */
+  shortItemsCount?: number;
+  /** Devoluciones a fábrica ligadas al pedido; viene en la lista resumida, que no trae `returns`. */
+  returnsCount?: number;
   /** Devoluciones a fábrica ligadas a este pedido: lo que el transportista se llevó de regreso. */
   returns?: FactoryReturn[];
   /**

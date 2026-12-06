@@ -135,6 +135,25 @@ export const queryRestockOrdersSchema = paginationSchema.extend({
    * miles de renglones.
    */
   summary: z.union([z.boolean(), z.enum(["true", "false"])]).optional(),
+  /** Deja fuera los pedidos de ese origen (el panel de sucursales no lista los de franquicia). */
+  excludeOrigin: z
+    .union([
+      z.enum([
+        RESTOCK_ORIGIN.SHORTAGE_AUTO,
+        RESTOCK_ORIGIN.SHORTAGE_MANUAL,
+        RESTOCK_ORIGIN.FRANCHISE,
+        RESTOCK_ORIGIN.MANUAL_ENTRY,
+      ]),
+      z.literal(""),
+      z.null(),
+    ])
+    .optional(),
+  /**
+   * `recent` (omisión): por fecha, lo más nuevo arriba. `active`: primero lo
+   * que está en marcha (En camino, luego En preparación) y después el resto por
+   * fecha; así la primera página trae lo que hay que atender.
+   */
+  sort: z.enum(["recent", "active"]).optional(),
   /** Día de negocio del pedido (YYYY-MM-DD), inclusive en ambos extremos. */
   from: z
     .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato YYYY-MM-DD"), z.literal(""), z.null()])
