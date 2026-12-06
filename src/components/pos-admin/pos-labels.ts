@@ -39,7 +39,7 @@ export const RESTOCK_STATUS_FILTER_OPTIONS: Array<{ value: string; label: string
 
 export const RESTOCK_STATUS_COLORS: Record<
   string,
-  "default" | "primary" | "warning" | "success" | "error"
+  "default" | "primary" | "secondary" | "warning" | "success" | "error"
 > = {
   [RESTOCK_ORDER_STATUS.PENDING]: "warning",
   [RESTOCK_ORDER_STATUS.APPROVED]: "primary",
@@ -51,15 +51,16 @@ export const RESTOCK_STATUS_COLORS: Record<
 };
 
 /**
- * Estados con el pedido a fábrica v2, los mismos de la app de fábrica. Lo ya
- * enviado va en verde (como la tarjeta de la sucursal en Faltantes y surtido)
- * y lo que falta por preparar en ámbar.
+ * Estados con el pedido a fábrica v2, los mismos de la app de fábrica y con los
+ * colores de la tarjeta de Faltantes y surtido: ámbar lo que falta por
+ * preparar, azul claro lo que fábrica prepara, azul marino lo enviado (En
+ * camino) y verde solo lo ya recibido.
  */
 const RESTOCK_STATUS_COLORS_V2: typeof RESTOCK_STATUS_COLORS = {
   [RESTOCK_ORDER_STATUS.PENDING]: "warning",
   [RESTOCK_ORDER_STATUS.APPROVED]: "warning",
   [RESTOCK_ORDER_STATUS.PREPARING]: "primary",
-  [RESTOCK_ORDER_STATUS.SENT]: "success",
+  [RESTOCK_ORDER_STATUS.SENT]: "secondary",
   [RESTOCK_ORDER_STATUS.RECEIVED]: "success",
   [RESTOCK_ORDER_STATUS.CANCELLED]: "error",
 };
@@ -72,7 +73,7 @@ export function restockStatusLabel(status: string, flowV2: boolean): string {
 export function restockStatusColor(
   status: string,
   flowV2: boolean
-): "default" | "primary" | "warning" | "success" | "error" {
+): "default" | "primary" | "secondary" | "warning" | "success" | "error" {
   return (flowV2 ? RESTOCK_STATUS_COLORS_V2 : RESTOCK_STATUS_COLORS)[status] ?? "default";
 }
 
