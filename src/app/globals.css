@@ -1179,6 +1179,31 @@ textarea {
   width: 112px;
 }
 
+/* Los iconos de la tarjeta en una misma columna: caja fija y a la altura del
+   primer renglón de su texto, para que el camión, la persona y la caja no bailen. */
+.restock-week .pos-branch-status > span,
+.restock-week .restock-week-crew > span {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.restock-week .pos-branch-status-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+/* Camión y chofer en el mismo renglón, cada uno con su icono. */
+.restock-week .restock-week-crew {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.restock-week .restock-week-crew > span {
+  display: inline-flex;
+}
+
 /* Laten solo lo que está en marcha (en camino y en preparación). */
 .restock-light.is-done .store-light-dot::before,
 .restock-light.is-done .store-light-dot::after,

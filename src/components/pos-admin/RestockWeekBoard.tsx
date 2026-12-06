@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, Chip, Tooltip } from "@mui/material";
-import { ArrowRight, CheckCircle2, ClipboardList, Package, PackageCheck, Truck, UserRound } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Package, PackageCheck, Truck, UserRound } from "lucide-react";
 import { RESTOCK_ORDER_STATUS } from "@glamouroso/shared/constants";
 import { editedSourceLabel, type FactoryBoardRow } from "@glamouroso/shared";
 import { formatMoney } from "@/lib/format-money";
@@ -329,8 +329,9 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
                 <span className="pos-branch-status">
                   {shipped ? (
                     <>
+                      {/* Cada renglón con su icono: cuándo salió, en qué camión y con quién, y la llegada. */}
                       <span>
-                        <Truck size={15} className="pos-branch-status-icon" />
+                        <CalendarClock size={15} className="pos-branch-status-icon" />
                         <span>
                           {folio ? (
                             <strong style={{ color: RESTOCK_FOLIO_COLOR, marginRight: 6 }}>Folio {folio}</strong>
@@ -339,21 +340,23 @@ export function RestockWeekBoard({ branches, board, recent, canDispatch, onOpenB
                         </span>
                       </span>
                       {order?.truckEntry?.name || order?.driverEntry?.name ? (
-                        <span>
-                          <UserRound size={15} className="pos-branch-status-icon" />
-                          <span>
-                            {order.truckEntry?.name ? (
-                              <>
+                        <span className="restock-week-crew">
+                          {order.truckEntry?.name ? (
+                            <span>
+                              <Truck size={15} className="pos-branch-status-icon" />
+                              <span>
                                 Camión <strong>{order.truckEntry.name}</strong>
-                              </>
-                            ) : null}
-                            {order.truckEntry?.name && order.driverEntry?.name ? " · " : null}
-                            {order.driverEntry?.name ? (
-                              <>
+                              </span>
+                            </span>
+                          ) : null}
+                          {order.driverEntry?.name ? (
+                            <span>
+                              <UserRound size={15} className="pos-branch-status-icon" />
+                              <span>
                                 Chofer <strong>{order.driverEntry.name}</strong>
-                              </>
-                            ) : null}
-                          </span>
+                              </span>
+                            </span>
+                          ) : null}
                         </span>
                       ) : null}
                       <span className={row.late ? undefined : "pos-branch-muted"}>
