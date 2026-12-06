@@ -406,7 +406,8 @@ export function BranchRestockTab({ branch }: { branch: Branch }) {
             </Button>
             {receiveBlankLink}
             <span style={{ flex: 1 }} />
-            {canCreate ? (
+            {/* Con el flujo v2 fábrica elige qué preparar: el panel ya no manda el pedido. */}
+            {canCreate && !flowV2 ? (
               <Button variant="contained" startIcon={<Truck size={16} />} component={Link} href={restockReviewHref(branch.id)}>
                 Revisar y enviar
               </Button>
@@ -446,7 +447,7 @@ export function BranchRestockTab({ branch }: { branch: Branch }) {
           <div className="pos-cut-footer restock-current-footer">
             {receiveBlankLink}
             <span style={{ flex: 1 }} />
-            {canCreate && shortages !== null ? (
+            {canCreate && !flowV2 && shortages !== null ? (
               <Button variant="outlined" startIcon={<Truck size={16} />} component={Link} href={restockReviewHref(branch.id)}>
                 Hacer un pedido de todos modos
               </Button>
