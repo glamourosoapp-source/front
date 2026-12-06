@@ -50,7 +50,7 @@ import {
 } from "./factory-form-values";
 import {
   RESTOCK_ORIGIN_LABELS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusLabel,
   formatDate,
   packQtyLabel,
   restockSentDetail,
@@ -59,6 +59,7 @@ import {
 import { RestockSummaryList } from "./RestockSummaryList";
 import { RestockSteps } from "./RestockSteps";
 import { RestockChargesEditor, RestockTotalEquation } from "./RestockChargesEditor";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 /** `order:<id>` | `shortages` | `blank`: con qué se precarga la hoja. */
 type BasisKey = string;
@@ -180,6 +181,7 @@ function FactoryShipmentNotice({ order }: { order: RestockOrder }) {
  * está apagado.
  */
 export function BranchRestockEntryPage() {
+  const flowV2 = useRestockFlowV2();
   const params = useParams<{ id: string }>();
   const branchId = params.id;
   const router = useRouter();
@@ -482,7 +484,7 @@ export function BranchRestockEntryPage() {
             {(form?.entry?.openOrders ?? []).map((order) => (
               <MenuItem key={order.id} value={`order:${order.id}`}>
                 Pedido del {formatDate(order.createdAt)} · {RESTOCK_ORIGIN_LABELS[order.origin] ?? order.origin} ·{" "}
-                {RESTOCK_STATUS_LABELS[order.status] ?? order.status} · {order.itemsCount} {order.itemsCount === 1 ? "producto" : "productos"}
+                {restockStatusLabel(order.status, flowV2)} · {order.itemsCount} {order.itemsCount === 1 ? "producto" : "productos"}
               </MenuItem>
             ))}
             <MenuItem value="shortages">Faltante calculado hoy</MenuItem>

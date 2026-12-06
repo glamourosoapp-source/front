@@ -11,14 +11,18 @@ import { httpClient, getApiErrorMessage } from "@/services/http-client";
 import { usePermissions } from "@/lib/permissions";
 import { formatMoney } from "@/lib/format-money";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
+import type { FactoryBoardRow } from "@glamouroso/shared";
 import type { Branch, BranchShortage, ListResponse, RestockOrder } from "@/types";
 import { FilterBar, FilterDateRange, FilterMeta, FilterSearch, FilterSegmented, type DateRangeOption } from "./FilterBar";
 import { RestockOrdersTable } from "./RestockOrdersTable";
+import { RestockWeekBoard } from "./RestockWeekBoard";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 import { isAwaitingRestockOrder, isOpenRestockOrder, restockArrivalHref } from "./RestockOrderActions";
 import { blockingRestockOrder } from "./RestockAwaitingDialog";
 import {
-  RESTOCK_STATUS_FILTER_OPTIONS,
-  RESTOCK_STATUS_LABELS,
+  restockActiveRank,
+  restockStatusFilterOptions,
+  restockStatusLabel,
   businessDayOf,
   isAwaitingFactoryArrival,
   packSummary,
@@ -110,10 +114,14 @@ export function RestockInboxPage() {
   // El detalle de la sucursal pide Sucursales; sin él, la fila filtra la vista Pedidos.
   const canOpenBranch = can("posBranches", "view");
   const view: View = searchParams.get("vista") === "pedidos" ? "pedidos" : "sucursales";
+  // Pedido a fábrica v2: los estados de la app de fábrica y la tarjeta por semana.
+  const flowV2 = useRestockFlowV2();
 
   const [branches, setBranches] = useState<Branch[]>([]);
   const [shortagesByBranch, setShortagesByBranch] = useState<Record<string, BranchShortage[] | null>>({});
   const [recent, setRecent] = useState<RestockOrder[]>([]);
+  /** Tabla de fábrica (solo con el flujo v2): faltante, pedido y avance por sucursal. */
+  const [board, setBoard] = useState<FactoryBoardRow[] | null>(null);
   const [stepFilter, setStepFilter] = useState<StepFilter>("all");
   const [search, setSearch] = useState("");
   const { subscribe } = useRealtime();
@@ -143,6 +151,11 @@ export function RestockInboxPage() {
       const stores = branchList.items.filter((branch) => branch.type === BRANCH_TYPES.BRANCH);
       setBranches(stores);
       setRecent(orderList.items.filter((order) => order.origin !== RESTOCK_ORIGIN.FRANCHISE));
+      if (flowV2) {
+        // Con el flujo v2 el faltante de todas llega en una sola consulta, ya con los ajustes.
+        setBoard(await httpClient.get<FactoryBoardRow[]>("/pos/restock/board"));
+        return;
+      }
       // El faltante se calcula por sucursal: en paralelo, y cada fila se pinta
       // en cuanto llega la suya.
       setShortagesByBranch(Object.fromEntries(stores.map((branch) => [branch.id, null])));
@@ -159,7 +172,7 @@ export function RestockInboxPage() {
     } catch (error) {
       toast.error(getApiErrorMessage(error, "No se pudo cargar el surtido"));
     }
-  }, [canView]);
+  }, [canView, flowV2]);
 
   const loadOrders = useCallback(async () => {
     if (!canView) return;
@@ -173,13 +186,20 @@ export function RestockInboxPage() {
         ...(range.to ? { to: range.to } : {}),
       });
       // El endpoint no filtra "todo menos franquicia": se descartan al recibir.
-      setOrders(result.items.filter((order) => order.origin !== RESTOCK_ORIGIN.FRANCHISE));
+      // Arriba lo que está en marcha (enviado sin recibir, en preparación); el resto conserva su orden por fecha.
+      setOrders(
+        result.items
+          .filter((order) => order.origin !== RESTOCK_ORIGIN.FRANCHISE)
+          .map((order, index) => ({ order, index }))
+          .sort((a, b) => restockActiveRank(a.order, flowV2) - restockActiveRank(b.order, flowV2) || a.index - b.index)
+          .map(({ order }) => order)
+      );
     } catch (error) {
       toast.error(getApiErrorMessage(error, "No se pudieron cargar los pedidos"));
     } finally {
       setLoadingOrders(false);
     }
-  }, [canView, branchFilter, status, range.from, range.to]);
+  }, [canView, branchFilter, status, range.from, range.to, flowV2]);
 
   useEffect(() => {
     void loadInbox();
@@ -200,7 +220,8 @@ export function RestockInboxPage() {
   }, [subscribe, loadInbox, loadOrders, view]);
 
   const rows: InboxRow[] = useMemo(() => {
-    const order: Record<Step, number> = { stuck: 0, pending: 1, transit: 2, loading: 3, ok: 4 };
+    // Arriba lo que ya está en marcha (en camino o por recibir); después lo que falta pedir.
+    const order: Record<Step, number> = { stuck: 0, transit: 1, pending: 2, loading: 3, ok: 4 };
     return branches
       .map((branch) => {
         const mine = recent.filter((item) => item.branchId === branch.id);
@@ -285,9 +306,9 @@ export function RestockInboxPage() {
         <div>
           <h1 className="page-title">Faltantes y surtido</h1>
           <p className="page-kicker">
-            Todas las sucursales de un vistazo: qué falta pedir y qué no ha llegado. El faltante sale del stock
-            que cada sucursal debe tener siempre y se pide un empaque completo por cada empaque del que ya se vendió la mitad. Para ver
-            el detalle o registrar una llegada, abre la sucursal.
+            {flowV2
+              ? "Todas las sucursales de un vistazo, con los estados de fábrica. En verde las que ya tienen su pedido enviado esta semana (viernes a jueves), con el día y la hora en que salió; en ámbar las que todavía no. El faltante se calcula solo con las ventas y fábrica elige cuál preparar."
+              : "Todas las sucursales de un vistazo: qué falta pedir y qué no ha llegado. El faltante sale del stock que cada sucursal debe tener siempre y se pide un empaque completo por cada empaque del que ya se vendió la mitad. Para ver el detalle o registrar una llegada, abre la sucursal."}
           </p>
         </div>
       </div>
@@ -297,7 +318,9 @@ export function RestockInboxPage() {
         <Tab value="pedidos" label="Pedidos" />
       </Tabs>
 
-      {view === "sucursales" ? (
+      {view === "sucursales" && flowV2 ? (
+        <RestockWeekBoard branches={branches} board={board} recent={recent} canDispatch={canDispatch} onOpenBranch={openBranch} />
+      ) : view === "sucursales" ? (
         <>
           <section className="grid grid-4">
             <div className="card metric">
@@ -421,7 +444,7 @@ export function RestockInboxPage() {
                                 Folio {restockFolio(order.folio)}
                               </strong>
                             ) : null}
-                            <strong>{RESTOCK_STATUS_LABELS[order.status] ?? order.status}</strong>{" "}
+                            <strong>{restockStatusLabel(order.status, flowV2)}</strong>{" "}
                             {order.status === RESTOCK_ORDER_STATUS.SENT && order.sentAt
                               ? restockSentDetail(order)
                               : relativeDays(order.createdAt)}
@@ -528,7 +551,7 @@ export function RestockInboxPage() {
               sx={{ minWidth: 200 }}
             >
               <MenuItem value="">Todos los estados</MenuItem>
-              {RESTOCK_STATUS_FILTER_OPTIONS.map(({ value, label }) => (
+              {restockStatusFilterOptions(flowV2).map(({ value, label }) => (
                 <MenuItem key={value} value={value}>
                   {label}
                 </MenuItem>

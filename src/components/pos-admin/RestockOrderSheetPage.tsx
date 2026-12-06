@@ -48,8 +48,8 @@ import {
 } from "./factory-form-values";
 import {
   RESTOCK_ORIGIN_LABELS,
-  RESTOCK_STATUS_COLORS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusColor,
+  restockStatusLabel,
   formatDateTime,
   isAwaitingFactoryArrival,
   restockSentDetail,
@@ -61,6 +61,7 @@ import { usePosLinks } from "./pos-links";
 import { RestockOrderDetail } from "./RestockOrderCard";
 import { RestockOrderActions } from "./RestockOrderActions";
 import { markFormPrinted } from "./useFactoryFormDownload";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 function itemKey(item: RestockOrderItem): string {
   return item.lineId ? `line:${item.lineId}` : `product:${item.productId}`;
@@ -95,6 +96,7 @@ function sheetStep(status: string): RestockStep {
  * de la sucursal. El total del pedido se recalcula con lo que se envía.
  */
 export function RestockOrderSheetPage() {
+  const flowV2 = useRestockFlowV2();
   const params = useParams<{ id: string }>();
   const orderId = params.id;
   const router = useRouter();
@@ -330,8 +332,8 @@ export function RestockOrderSheetPage() {
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <Chip
                 size="small"
-                label={RESTOCK_STATUS_LABELS[order.status] ?? order.status}
-                color={RESTOCK_STATUS_COLORS[order.status] ?? "default"}
+                label={restockStatusLabel(order.status, flowV2)}
+                color={restockStatusColor(order.status, flowV2)}
               />
               <Chip size="small" variant="outlined" label={RESTOCK_ORIGIN_LABELS[order.origin] ?? order.origin} />
               <span className="page-kicker" style={{ margin: 0 }}>

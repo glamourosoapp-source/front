@@ -8,8 +8,8 @@ import { formatMoney } from "@/lib/format-money";
 import { usePermissions } from "@/lib/permissions";
 import type { RestockOrder } from "@/types";
 import {
-  RESTOCK_STATUS_COLORS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusColor,
+  restockStatusLabel,
   formatDateTime,
   isAwaitingFactoryArrival,
   relativeDays,
@@ -17,6 +17,7 @@ import {
   restockSentDetail,
 } from "./pos-labels";
 import { isOpenRestockOrder, restockArrivalHref } from "./RestockOrderActions";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 /** El Back responde 409 con este código cuando la sucursal ya tiene un pedido en camino. */
 export function isAwaitingOrderError(error: unknown): boolean {
@@ -46,6 +47,7 @@ interface RestockAwaitingDialogProps {
  * no el candado.
  */
 export function RestockAwaitingDialog({ order, branchLabel, onClose }: RestockAwaitingDialogProps) {
+  const flowV2 = useRestockFlowV2();
   const { can } = usePermissions();
   const canRegister = can("posRestock", "update") && can("posInventory", "update");
   const open = Boolean(order);
@@ -83,8 +85,8 @@ export function RestockAwaitingDialog({ order, branchLabel, onClose }: RestockAw
             <span style={{ textAlign: "right" }}>
               <Chip
                 size="small"
-                label={RESTOCK_STATUS_LABELS[order.status] ?? order.status}
-                color={RESTOCK_STATUS_COLORS[order.status] ?? "default"}
+                label={restockStatusLabel(order.status, flowV2)}
+                color={restockStatusColor(order.status, flowV2)}
               />
               {order.total != null ? (
                 <div style={{ fontWeight: 700, marginTop: 4 }}>{formatMoney(order.total)}</div>

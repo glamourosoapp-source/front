@@ -56,8 +56,9 @@ import { RestockSummaryList } from "./RestockSummaryList";
 import { RestockChargesEditor } from "./RestockChargesEditor";
 import { RestockSteps } from "./RestockSteps";
 import { RestockOrderActions, isAwaitingRestockOrder } from "./RestockOrderActions";
-import { RESTOCK_STATUS_LABELS, formatDateTime, relativeDays } from "./pos-labels";
+import { restockStatusLabel, formatDateTime, relativeDays } from "./pos-labels";
 import { usePosLinks } from "./pos-links";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 type View = "resumen" | "formato";
 
@@ -118,6 +119,7 @@ function monthStart(): string {
  * resumen para pegar en WhatsApp. El envío a fábrica sigue siendo manual.
  */
 export function RestockReviewPage() {
+  const flowV2 = useRestockFlowV2();
   const params = useParams<{ id: string }>();
   const branchId = params.id;
   const router = useRouter();
@@ -436,7 +438,7 @@ export function RestockReviewPage() {
             </span>
           }
         >
-          <strong>Ya hay un pedido en camino</strong> ({RESTOCK_STATUS_LABELS[inTransit.status]}, {formatDateTime(inTransit.createdAt)},{" "}
+          <strong>Ya hay un pedido en camino</strong> ({restockStatusLabel(inTransit.status, flowV2)}, {formatDateTime(inTransit.createdAt)},{" "}
           {relativeDays(inTransit.createdAt)}).{" "}
           {canUpdate
             ? "Recíbelo cuando llegue o cancélalo para hacer uno nuevo."

@@ -17,8 +17,8 @@ import { RestockOrderActions, isAwaitingRestockOrder } from "../RestockOrderActi
 import { RestockSteps } from "../RestockSteps";
 import { FilterBar, FilterDateRange, FilterMeta, type DateRangeOption } from "../FilterBar";
 import {
-  RESTOCK_STATUS_COLORS,
-  RESTOCK_STATUS_LABELS,
+  restockStatusColor,
+  restockStatusLabel,
   formatDate,
   formatDateTime,
   isAwaitingFactoryArrival,
@@ -32,6 +32,7 @@ import {
   unitLabel,
 } from "../pos-labels";
 import { useFactoryFormDownload } from "../useFactoryFormDownload";
+import { useRestockFlowV2 } from "../useRestockFlowV2";
 
 /** Aquí sí hay "Todo": el historial completo de la sucursal es lo normal. */
 const RANGES: DateRangeOption[] = [
@@ -128,6 +129,7 @@ function Toggle({ open, onClick, children }: { open: boolean; onClick: () => voi
  * igual que Cortes. "Recibir algo que no se pidió" es la excepción.
  */
 export function BranchRestockTab({ branch }: { branch: Branch }) {
+  const flowV2 = useRestockFlowV2();
   const { can } = usePermissions();
   const { subscribe } = useRealtime();
   const canRestock = can("posRestock", "view");
@@ -261,8 +263,8 @@ export function BranchRestockTab({ branch }: { branch: Branch }) {
                 Pedido en camino
                 <Chip
                   size="small"
-                  label={RESTOCK_STATUS_LABELS[inTransit.status] ?? inTransit.status}
-                  color={RESTOCK_STATUS_COLORS[inTransit.status] ?? "default"}
+                  label={restockStatusLabel(inTransit.status, flowV2)}
+                  color={restockStatusColor(inTransit.status, flowV2)}
                   sx={{ fontStyle: "normal" }}
                 />
               </span>
@@ -497,7 +499,7 @@ export function BranchRestockTab({ branch }: { branch: Branch }) {
             <MenuItem value="">Recibidos y cancelados</MenuItem>
             {HISTORY_STATUSES.map((value) => (
               <MenuItem key={value} value={value}>
-                {RESTOCK_STATUS_LABELS[value] ?? value}
+                {restockStatusLabel(value, flowV2)}
               </MenuItem>
             ))}
           </TextField>
