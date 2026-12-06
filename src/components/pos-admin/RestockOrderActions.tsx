@@ -26,6 +26,7 @@ import { approvedRestockMessage, formatDateTime, isAwaitingFactoryArrival, resto
 import { usePosLinks } from "./pos-links";
 import { RestockSendDialog } from "./RestockSendDialog";
 import { useFactoryFormDownload } from "./useFactoryFormDownload";
+import { useRestockFlowV2 } from "./useRestockFlowV2";
 
 /** Pendiente, aprobado o en preparación: todavía no llega a la sucursal. */
 export function isOpenRestockOrder(order: Pick<RestockOrder, "status">): boolean {
@@ -78,6 +79,9 @@ interface RestockOrderActionsProps {
  * No hay "Aprobar" ni "Enviado a sucursal": nadie actúa sobre un pedido
  * aprobado y los dos botones de entrada dejaban el pedido en estados distintos.
  * Con fábrica prendida se conserva el flujo de fábrica (aprobar y enviar).
+ * Con el pedido a fábrica v2 un pendiente ("Por preparar") no tiene acción
+ * principal: fábrica elige qué preparar y el Back ya no acepta "Revisar y
+ * enviar" (409). "Recibir" sigue en el menú por si ya llegó.
  */
 export function RestockOrderActions({
   order,
@@ -96,6 +100,7 @@ export function RestockOrderActions({
   const [busy, setBusy] = useState(false);
   const { download, downloading } = useFactoryFormDownload();
   const links = usePosLinks();
+  const flowV2 = useRestockFlowV2();
 
   const factoryOn = config.factoryModuleEnabled;
   const isFranchise = order.origin === RESTOCK_ORIGIN.FRANCHISE || order.branch?.type === "franchise";
@@ -186,6 +191,9 @@ export function RestockOrderActions({
         </Button>
       );
     }
+  } else if (pending && flowV2) {
+    // Flujo v2: el panel ya no manda pedidos, fábrica los elige. Sin acción principal.
+    primary = null;
   } else if (pending && canUpdate) {
     // Un pedido "Por enviar" se revisa antes de mandarlo: la revisión lo abre a él.
     primary = (
