@@ -26,6 +26,7 @@ export const FOLIOS_EXPORT_HEADERS = [
   "Forma de pago",
   "Fecha de entrega",
   "Días en entregar",
+  "Nota",
 ] as const;
 
 const DATE_COLUMNS = [1, 2, 8];
@@ -58,6 +59,7 @@ export function folioToExportRow(row: FolioRow, timeZone: string): Array<string 
     confirmed && row.paymentMethod ? paymentMethodLabel(row.paymentMethod) : "",
     confirmed ? excelDate(row.deliveredOn) : null,
     row.daysToDeliver,
+    row.deliveryNote ?? "",
   ];
 }
 
@@ -81,6 +83,7 @@ export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
     { width: 16 },
     { width: 17 },
     { width: 16 },
+    { width: 44 },
   ];
 
   if (logoPng) {

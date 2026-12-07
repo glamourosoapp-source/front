@@ -353,6 +353,7 @@ export default function OrderDetailPage() {
                     : "Por confirmar en Folios"
                 }
               />
+              {order.deliveryNote ? <DetailField label="Nota de entrega" value={order.deliveryNote} /> : null}
             </>
           ) : null}
           <DetailField label="Total" value={money(order.total)} />

@@ -23,6 +23,7 @@ function row(overrides: Partial<FolioRow> = {}): FolioRow {
     daysToDeliver: null,
     deliveryConfirmedAt: null,
     deliveryConfirmer: null,
+    deliveryNote: null,
     posSaleId: null,
     posSale: null,
     customer: { id: "c1", name: "Cliente Uno" },
@@ -47,6 +48,7 @@ describe("exportación de Folios a Excel", () => {
     expect(cells[7]).toBe("");
     expect(cells[8]).toBeNull();
     expect(cells[9]).toBeNull();
+    expect(cells[10]).toBe("");
   });
 
   test("confirmado: estatus de pago, forma de pago, fecha real y días en entregar", () => {
@@ -58,6 +60,7 @@ describe("exportación de Folios a Excel", () => {
         deliveredOn: "2026-12-06",
         daysToDeliver: 2,
         deliveryConfirmedAt: "2026-12-06T18:00:00.000Z",
+        deliveryNote: "La recibió la vecina",
       }),
       TZ
     );
@@ -65,6 +68,7 @@ describe("exportación de Folios a Excel", () => {
     expect(cells[7]).toBe("Transferencia");
     expect(day(cells[8])).toBe("2026-12-06");
     expect(cells[9]).toBe(2);
+    expect(cells[10]).toBe("La recibió la vecina");
   });
 
   test("venta a domicilio de caja: el asesor es la sucursal", () => {

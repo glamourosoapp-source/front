@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  FOLIO_NOTE_MAX_LENGTH,
   FOLIO_VIEWS,
   ORDER_PAYMENT_METHOD_VALUES,
   ORDER_STATUS,
@@ -191,13 +192,15 @@ const folioPaymentStatus = z.enum([PAYMENT_STATUS.PAID, PAYMENT_STATUS.UNPAID, P
  * Body de POST /orders/:id/confirm-delivery: el doble check de un folio. Sirve
  * igual para corregir uno ya confirmado. El pago es opcional solo porque un
  * pedido de venta a domicilio de caja ya se cobró en la sucursal y no lo manda;
- * para el resto el server lo exige.
+ * para el resto el server lo exige. `note` es opcional: sin mandarla se conserva
+ * la que hubiera; vacía o null la borra.
  */
 export const confirmDeliverySchema = z
   .object({
     deliveredOn: isoDate.unwrap(),
     paymentStatus: folioPaymentStatus.optional(),
     paymentMethod: z.union([z.enum(ORDER_PAYMENT_METHOD_VALUES), z.literal(""), z.null()]).optional(),
+    note: z.union([z.string().trim().max(FOLIO_NOTE_MAX_LENGTH), z.null()]).optional(),
   })
   .refine(
     (data) =>
