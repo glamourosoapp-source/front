@@ -237,6 +237,11 @@ export interface FolioList {
   sellers: Array<{ id: string; name: string }>;
   /** Número con el que arrancó la numeración; null = Folios todavía no se prende. */
   startAt: number | null;
+  /**
+   * Instante (ISO) desde el que cuentan los pedidos: solo los levantados de ahí en
+   * adelante reciben folio al imprimirse. null = cualquier pedido que se imprima.
+   */
+  startsAt: string | null;
   /** Último folio asignado (null si aún no hay ninguno). */
   lastFolio: number | null;
   /** Hoy en la timezone del negocio ("YYYY-MM-DD"): contra esto se mide "atrasado". */
