@@ -194,6 +194,53 @@ export interface ProductLine {
   updatedAt?: string;
 }
 
+/**
+ * Renglón de Folios (GET /orders/folios): el pedido resumido, sin partidas.
+ * `sentOn` es el día civil en que salió a repartir (su primera impresión) y
+ * `daysToDeliver` los días de ahí a la entrega real (null si no se ha confirmado).
+ */
+export interface FolioRow {
+  id: string;
+  routeFolio: number;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  total: string | number;
+  source: string;
+  createdAt: string;
+  printedAt: string | null;
+  sentOn: string | null;
+  scheduledDeliveryDate: string | null;
+  deliveredOn: string | null;
+  daysToDeliver: number | null;
+  deliveryConfirmedAt: string | null;
+  deliveryConfirmer: { id: string; name: string } | null;
+  posSaleId: string | null;
+  posSale: { branch?: { id: string; code: string; name: string } | null } | null;
+  customer: { id: string; name: string } | null;
+  creator: { id: string; name: string; team?: { id: string; name: string } | null } | null;
+}
+
+/** Respuesta de GET /orders/folios: la página más lo que falta por cerrar. */
+export interface FolioList {
+  items: FolioRow[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  /** Por confirmar en total y cuántos de esos ya tienen la entrega agendada vencida. */
+  counts: { pending: number; overdue: number };
+  /** Asesores con algún pedido en Folios (para el filtro de la pantalla). */
+  sellers: Array<{ id: string; name: string }>;
+  /** Número con el que arrancó la numeración; null = Folios todavía no se prende. */
+  startAt: number | null;
+  /** Último folio asignado (null si aún no hay ninguno). */
+  lastFolio: number | null;
+  /** Hoy en la timezone del negocio ("YYYY-MM-DD"): contra esto se mide "atrasado". */
+  today: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -235,6 +282,20 @@ export interface Order {
   deleter?: { id: string; name: string } | null;
   /** Estado al que vuelve el pedido si se restaura. */
   deletedFromStatus?: string | null;
+  /**
+   * Folio de ruta: consecutivo por organización que el pedido recibe al
+   * imprimirse su nota por primera vez (cuando sale a repartir). null = no ha
+   * salido, o se imprimió antes de prender Folios.
+   */
+  routeFolio?: number | null;
+  /** Instante en que el pedido pasó a "Entregado". */
+  deliveredAt?: string | null;
+  /** Día real de entrega ("YYYY-MM-DD") que se capturó al confirmar en Folios. */
+  deliveredOn?: string | null;
+  /** Doble check de Folios: cuándo y quién confirmó la entrega y el pago. */
+  deliveryConfirmedAt?: string | null;
+  deliveryConfirmedBy?: string | null;
+  deliveryConfirmer?: { id: string; name: string } | null;
   /** Ticket de la caja del que nació (venta a domicilio); null = pedido del CRM o del agente. */
   posSaleId?: string | null;
   posSale?: {

@@ -14,6 +14,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
+  ListChecks,
   LogOut,
   MessageCircle,
   MessageSquareText,
@@ -72,6 +73,8 @@ const sections: NavSection[] = [
       { href: "/dashboard", label: "Overview", icon: BarChart3, module: "dashboard" },
       { href: "/dashboard/desempeno", label: "Desempeño del equipo", icon: Trophy, module: "dashboard" },
       { href: "/dashboard/orders", label: "Pedidos", icon: PackageCheck, module: "orders" },
+      // El doble check de lo que salió a repartir: pago y fecha real de entrega.
+      { href: "/dashboard/folios", label: "Folios", icon: ListChecks, module: "orderFolios" },
       { href: "/dashboard/customers", label: "Clientes", icon: Users, module: "customers" },
       { href: "/dashboard/seguimiento", label: "Seguimiento", icon: PhoneCall, module: "customerFollowup" },
       { href: "/dashboard/products", label: "Catálogo", icon: Boxes, module: "products" },

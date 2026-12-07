@@ -34,6 +34,45 @@ export const PAYMENT_STATUS = {
   REFUNDED: "refunded",
 } as const;
 
+/**
+ * Formas de pago de un pedido del CRM. `orders.payment_method` es texto libre
+ * (hay históricos con otros valores), pero el panel y la confirmación de
+ * entrega de Folios solo ofrecen estas.
+ */
+export const ORDER_PAYMENT_METHODS = [
+  { value: "efectivo", label: "Efectivo" },
+  { value: "transferencia", label: "Transferencia" },
+  { value: "spei", label: "SPEI" },
+  { value: "tarjeta", label: "Tarjeta" },
+  { value: "deposito", label: "Depósito" },
+] as const;
+
+export const ORDER_PAYMENT_METHOD_VALUES = ORDER_PAYMENT_METHODS.map((method) => method.value) as [
+  OrderPaymentMethod,
+  ...OrderPaymentMethod[],
+];
+
+export type OrderPaymentMethod = (typeof ORDER_PAYMENT_METHODS)[number]["value"];
+
+/** Forma de pago que propone Folios cuando el pedido no trae ninguna. */
+export const DEFAULT_ORDER_PAYMENT_METHOD: OrderPaymentMethod = "efectivo";
+
+/**
+ * Vistas de Folios (Operación → Folios): el doble check de lo que salió a
+ * repartir. Un pedido entra cuando recibe folio (`orders.route_folio`), es
+ * decir, al imprimirse su nota por primera vez.
+ * - `pending`: con folio y sin confirmar la entrega.
+ * - `confirmed`: entrega confirmada (`delivery_confirmed_at`).
+ * - `all`: todo lo que tiene folio, incluidos cancelados y eliminados.
+ */
+export const FOLIO_VIEWS = {
+  PENDING: "pending",
+  CONFIRMED: "confirmed",
+  ALL: "all",
+} as const;
+
+export type FolioView = (typeof FOLIO_VIEWS)[keyof typeof FOLIO_VIEWS];
+
 export const CONVERSATION_STATUS = {
   ACTIVE: "active",
   HUMAN: "human",
@@ -549,6 +588,7 @@ export const PERMISSION_MODULES = [
   { key: "orders", label: "Pedidos" },
   { key: "orderDrafts", label: "Pedidos: borradores" },
   { key: "orderPrint", label: "Pedidos: imprimir notas" },
+  { key: "orderFolios", label: "Pedidos: folios de entrega" },
   { key: "customers", label: "Clientes" },
   { key: "customerFollowup", label: "Seguimiento: clientes por recomprar" },
   { key: "products", label: "Catalogo" },

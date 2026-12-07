@@ -697,9 +697,9 @@ export default function OrdersPage() {
                       arrow
                       title={`Impreso ${formatPrintedAt(r.printedAt)}${
                         r.printer?.name ? ` por ${r.printer.name}` : ""
-                      }`}
+                      }${r.routeFolio ? ` · Folio de ruta ${r.routeFolio}` : ""}`}
                     >
-                      <span className="pill">Impreso</span>
+                      <span className="pill">{r.routeFolio ? `Folio ${r.routeFolio}` : "Impreso"}</span>
                     </Tooltip>
                   </span>
                 ) : (

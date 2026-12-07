@@ -47,6 +47,8 @@ const ACTION_LABELS: Record<PermissionAction, string> = {
 const MODULE_ACTIONS: Partial<Record<PermissionModule, readonly PermissionAction[]>> = {
   productCosts: ["view", "update"],
   orderPrint: ["view"],
+  // view = ver Folios; update = confirmar entregas (pago y fecha real).
+  orderFolios: ["view", "update"],
   customerFollowup: ["view"],
   posSupervisor: ["view"],
   // view/create = contar y cerrar (supervisor); update = revertir ajustes y ver indicadores (admin).

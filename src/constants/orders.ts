@@ -1,10 +1,10 @@
+import { ORDER_PAYMENT_METHODS } from "@glamouroso/shared";
+
+// Las formas de pago viven en el contrato (`ORDER_PAYMENT_METHODS`): son las
+// mismas que acepta la confirmación de entrega de Folios.
 export const PAYMENT_METHOD_OPTIONS = [
   { value: "", label: "Sin especificar" },
-  { value: "efectivo", label: "Efectivo" },
-  { value: "transferencia", label: "Transferencia" },
-  { value: "spei", label: "SPEI" },
-  { value: "tarjeta", label: "Tarjeta" },
-  { value: "deposito", label: "Depósito" },
+  ...ORDER_PAYMENT_METHODS,
 ] as const;
 
 export const PAYMENT_STATUS_OPTIONS = [

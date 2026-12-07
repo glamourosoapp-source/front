@@ -6,6 +6,8 @@ export type {
   CustomerLocation,
   Product,
   Order,
+  FolioRow,
+  FolioList,
   FAQ,
   Conversation,
   Notification,

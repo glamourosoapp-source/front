@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ORDER_STATUS, PAYMENT_STATUS, PRICING_TIERS } from "../constants";
+import {
+  FOLIO_VIEWS,
+  ORDER_PAYMENT_METHOD_VALUES,
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PRICING_TIERS,
+} from "../constants";
 import { paginationSchema } from "./common";
 
 // Estados "activos": los únicos aceptados como destino en el PUT genérico.
@@ -158,4 +164,48 @@ export const queryOrderSchema = paginationSchema.extend({
  */
 export const printOrdersSchema = z.object({
   orderIds: z.array(z.string().uuid()).min(1).max(500),
+});
+
+/**
+ * Listado de Folios (GET /orders/folios): los pedidos que ya salieron a
+ * repartir (tienen `route_folio`). `createdBy` aquí sí lo puede mandar quien
+ * tenga el módulo: Folios es de quien revisa las entregas de todos.
+ */
+export const queryFoliosSchema = paginationSchema.extend({
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  view: z.enum([FOLIO_VIEWS.PENDING, FOLIO_VIEWS.CONFIRMED, FOLIO_VIEWS.ALL]).default(FOLIO_VIEWS.PENDING),
+  paymentStatus: z.union([paymentStatus, z.literal(""), z.null()]).optional(),
+  paymentMethod: z.union([z.string().max(40), z.literal(""), z.null()]).optional(),
+  createdBy: z.union([z.string().uuid(), z.literal(""), z.null()]).optional(),
+  /** Rango de la fecha del pedido (día civil del negocio). */
+  dateFrom: isoDate,
+  dateTo: isoDate,
+  /** Rango de la fecha de entrega: la real si ya se confirmó, la agendada si no. */
+  deliveryFrom: isoDate,
+  deliveryTo: isoDate,
+});
+
+const folioPaymentStatus = z.enum([PAYMENT_STATUS.PAID, PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PARTIAL]);
+
+/**
+ * Body de POST /orders/:id/confirm-delivery: el doble check de un folio. Sirve
+ * igual para corregir uno ya confirmado. El pago es opcional solo porque un
+ * pedido de venta a domicilio de caja ya se cobró en la sucursal y no lo manda;
+ * para el resto el server lo exige.
+ */
+export const confirmDeliverySchema = z
+  .object({
+    deliveredOn: isoDate.unwrap(),
+    paymentStatus: folioPaymentStatus.optional(),
+    paymentMethod: z.union([z.enum(ORDER_PAYMENT_METHOD_VALUES), z.literal(""), z.null()]).optional(),
+  })
+  .refine(
+    (data) =>
+      !data.paymentStatus || data.paymentStatus === PAYMENT_STATUS.UNPAID || Boolean(data.paymentMethod),
+    { message: "Indica la forma de pago", path: ["paymentMethod"] }
+  );
+
+/** Body de PUT /orders/folios/settings: el número con el que arranca la numeración. */
+export const folioSettingsSchema = z.object({
+  startAt: z.number().int().min(1).max(2_000_000_000),
 });

@@ -17,6 +17,7 @@ export * from "./pos-price-lists";
 export * from "./utils/customer-address";
 export * from "./utils/customer-billing";
 export * from "./utils/delivery-schedule";
+export * from "./utils/folios";
 export * from "./utils/google-maps-url";
 export * from "./utils/outreach-settings";
 export * from "./utils/phone";

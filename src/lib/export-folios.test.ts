@@ -1,0 +1,83 @@
+import { describe, expect, test } from "bun:test";
+import type { FolioRow } from "@/types";
+import { FOLIOS_EXPORT_HEADERS, folioExportStatus, folioToExportRow } from "./export-folios";
+
+const TZ = "America/Mexico_City";
+
+function row(overrides: Partial<FolioRow> = {}): FolioRow {
+  return {
+    id: "o1",
+    routeFolio: 60940,
+    orderNumber: "ORD-20261203-0007",
+    status: "new",
+    paymentStatus: "unpaid",
+    paymentMethod: "efectivo",
+    total: "620.00",
+    source: "manual",
+    // 3 dic 23:30 en México = 4 dic 05:30 UTC: la fecha del Excel es el día del negocio.
+    createdAt: "2026-12-04T05:30:00.000Z",
+    printedAt: "2026-12-04T16:00:00.000Z",
+    sentOn: "2026-12-04",
+    scheduledDeliveryDate: "2026-12-05",
+    deliveredOn: null,
+    daysToDeliver: null,
+    deliveryConfirmedAt: null,
+    deliveryConfirmer: null,
+    posSaleId: null,
+    posSale: null,
+    customer: { id: "c1", name: "Cliente Uno" },
+    creator: { id: "u1", name: "Max", team: { id: "t1", name: "Glamouroso" } },
+    ...overrides,
+  };
+}
+
+const day = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : value);
+
+describe("exportación de Folios a Excel", () => {
+  test("un renglón por confirmar no inventa pago ni fecha de entrega", () => {
+    const cells = folioToExportRow(row(), TZ);
+    expect(cells).toHaveLength(FOLIOS_EXPORT_HEADERS.length);
+    expect(cells[0]).toBe(60940);
+    expect(day(cells[1])).toBe("2026-12-03");
+    expect(day(cells[2])).toBe("2026-12-04");
+    expect(cells[3]).toBe("Cliente Uno");
+    expect(cells[4]).toBe("Max");
+    expect(cells[5]).toBe(620);
+    expect(cells[6]).toBe("Por confirmar");
+    expect(cells[7]).toBe("");
+    expect(cells[8]).toBeNull();
+    expect(cells[9]).toBeNull();
+  });
+
+  test("confirmado: estatus de pago, forma de pago, fecha real y días en entregar", () => {
+    const cells = folioToExportRow(
+      row({
+        status: "delivered",
+        paymentStatus: "paid",
+        paymentMethod: "transferencia",
+        deliveredOn: "2026-12-06",
+        daysToDeliver: 2,
+        deliveryConfirmedAt: "2026-12-06T18:00:00.000Z",
+      }),
+      TZ
+    );
+    expect(cells[6]).toBe("Pagado");
+    expect(cells[7]).toBe("Transferencia");
+    expect(day(cells[8])).toBe("2026-12-06");
+    expect(cells[9]).toBe(2);
+  });
+
+  test("venta a domicilio de caja: el asesor es la sucursal", () => {
+    const cells = folioToExportRow(
+      row({ posSaleId: "s1", posSale: { branch: { id: "b1", code: "TES", name: "Tesistán" } } }),
+      TZ
+    );
+    expect(cells[4]).toBe("Sucursal Tesistán");
+  });
+
+  test("cancelados y eliminados conservan el folio y dicen su estado", () => {
+    expect(folioExportStatus(row({ status: "cancelled" }))).toBe("Cancelado");
+    expect(folioExportStatus(row({ status: "deleted" }))).toBe("Eliminado");
+    expect(folioExportStatus(row({ status: "delivered" }))).toBe("Por confirmar");
+  });
+});

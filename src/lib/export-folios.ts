@@ -1,0 +1,160 @@
+import { FOLIO_CONFIRMABLE_STATUSES, civilDateOnly } from "@glamouroso/shared";
+import { orderCreatorLabel, orderStatusLabel, paymentMethodLabel, paymentStatusLabel } from "@/constants/orders";
+import { businessTimeZone } from "@/lib/business-time";
+import {
+  BRAND,
+  LOGO_ASPECT,
+  argb,
+  exportFileStamp,
+  loadLogoPng,
+  triggerDownload,
+} from "@/lib/export-orders-list";
+import type { FolioRow } from "@/types";
+
+/**
+ * Las columnas de la hoja "FOLIOS DE RUTAS" que esta pantalla reemplaza, más
+ * "Salió": los días en entregar se cuentan desde ese día, no desde el pedido.
+ */
+export const FOLIOS_EXPORT_HEADERS = [
+  "Folio",
+  "Fecha",
+  "Salió",
+  "Cliente",
+  "Asesor",
+  "Cantidad",
+  "Estatus",
+  "Forma de pago",
+  "Fecha de entrega",
+  "Días en entregar",
+] as const;
+
+const DATE_COLUMNS = [1, 2, 8];
+const MONEY_COLUMN = 5;
+const NUMBER_COLUMNS = [0, 9];
+
+/** "YYYY-MM-DD" → fecha de Excel del mismo día civil (exceljs escribe en UTC). */
+function excelDate(value: string | null | undefined): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+  return match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null;
+}
+
+/** Lo que la hoja llamaba "Estatus": el pago una vez confirmada la entrega. */
+export function folioExportStatus(row: FolioRow): string {
+  if (!FOLIO_CONFIRMABLE_STATUSES.includes(row.status)) return orderStatusLabel(row.status);
+  return row.deliveryConfirmedAt ? paymentStatusLabel(row.paymentStatus) : "Por confirmar";
+}
+
+export function folioToExportRow(row: FolioRow, timeZone: string): Array<string | number | Date | null> {
+  const confirmed = Boolean(row.deliveryConfirmedAt);
+  return [
+    row.routeFolio,
+    excelDate(civilDateOnly(row.createdAt, timeZone)),
+    excelDate(row.sentOn),
+    row.customer?.name ?? "",
+    orderCreatorLabel(row),
+    Number(row.total || 0),
+    folioExportStatus(row),
+    // Sin confirmar, la forma de pago del pedido todavía es una suposición.
+    confirmed && row.paymentMethod ? paymentMethodLabel(row.paymentMethod) : "",
+    confirmed ? excelDate(row.deliveredOn) : null,
+    row.daysToDeliver,
+  ];
+}
+
+export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
+  const ExcelJS = (await import("exceljs")).default;
+  const logoPng = await loadLogoPng(480);
+  const timeZone = businessTimeZone();
+  const generatedAt = new Date().toLocaleString("es-MX", { timeZone });
+  const lastColumn = String.fromCharCode(64 + FOLIOS_EXPORT_HEADERS.length);
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Folios", { views: [{ showGridLines: false, state: "frozen", ySplit: 6 }] });
+  sheet.columns = [
+    { width: 11 },
+    { width: 13 },
+    { width: 13 },
+    { width: 34 },
+    { width: 22 },
+    { width: 13 },
+    { width: 15 },
+    { width: 16 },
+    { width: 17 },
+    { width: 16 },
+  ];
+
+  if (logoPng) {
+    const imageId = workbook.addImage({ base64: logoPng, extension: "png" });
+    sheet.addImage(imageId, {
+      tl: { col: 0.2, row: 0.4 },
+      ext: { width: 180, height: Math.round(180 / LOGO_ASPECT) },
+    });
+  }
+  sheet.mergeCells(`E2:${lastColumn}2`);
+  const title = sheet.getCell("E2");
+  title.value = `Folios de rutas — ${scopeLabel}`;
+  title.font = { name: "Calibri", size: 16, bold: true, color: { argb: argb(BRAND.navy) } };
+  title.alignment = { horizontal: "right", vertical: "middle" };
+  sheet.mergeCells(`E3:${lastColumn}3`);
+  const subtitle = sheet.getCell("E3");
+  subtitle.value = `Generado: ${generatedAt} · ${rows.length} ${rows.length === 1 ? "folio" : "folios"}`;
+  subtitle.font = { name: "Calibri", size: 10, color: { argb: argb(BRAND.textMuted) } };
+  subtitle.alignment = { horizontal: "right", vertical: "middle" };
+  sheet.getRow(2).height = 22;
+
+  sheet.mergeCells(`A5:${lastColumn}5`);
+  sheet.getCell("A5").fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(BRAND.yellow) } };
+  sheet.getRow(5).height = 4;
+
+  const headerRow = sheet.getRow(6);
+  FOLIOS_EXPORT_HEADERS.forEach((header, index) => {
+    const cell = headerRow.getCell(index + 1);
+    cell.value = header;
+    cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(BRAND.navy) } };
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: index === MONEY_COLUMN || NUMBER_COLUMNS.includes(index) ? "right" : "left",
+    };
+  });
+  headerRow.height = 20;
+
+  rows.forEach((item, index) => {
+    const row = sheet.getRow(7 + index);
+    folioToExportRow(item, timeZone).forEach((value, colIndex) => {
+      const cell = row.getCell(colIndex + 1);
+      cell.value = value;
+      cell.font = { name: "Calibri", size: 10, color: { argb: argb(BRAND.text) } };
+      if (index % 2 === 1) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(BRAND.rowAlt) } };
+      }
+      cell.border = { bottom: { style: "thin", color: { argb: argb(BRAND.divider) } } };
+      if (DATE_COLUMNS.includes(colIndex)) {
+        cell.numFmt = "dd/mm/yyyy";
+        cell.alignment = { horizontal: "left" };
+      }
+      if (colIndex === MONEY_COLUMN) {
+        cell.numFmt = '"$"#,##0.00';
+        cell.alignment = { horizontal: "right" };
+      }
+      if (NUMBER_COLUMNS.includes(colIndex)) cell.alignment = { horizontal: "right" };
+    });
+  });
+
+  // Total de lo exportado, bajo "Cantidad".
+  const totalRow = sheet.getRow(7 + rows.length);
+  const label = totalRow.getCell(MONEY_COLUMN);
+  label.value = "Total";
+  const sum = totalRow.getCell(MONEY_COLUMN + 1);
+  sum.value = Number(rows.reduce((acc, item) => acc + Number(item.total || 0), 0).toFixed(2));
+  sum.numFmt = '"$"#,##0.00';
+  [label, sum].forEach((cell) => {
+    cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: argb(BRAND.navy) } };
+    cell.alignment = { horizontal: "right" };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(BRAND.yellow) } };
+    cell.border = { top: { style: "medium", color: { argb: argb(BRAND.navy) } } };
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  triggerDownload(buffer as ArrayBuffer, `folios-${exportFileStamp()}.xlsx`);
+}

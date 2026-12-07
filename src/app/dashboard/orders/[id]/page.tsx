@@ -336,6 +336,25 @@ export default function OrderDetailPage() {
                 : "Sin imprimir"
             }
           />
+          {/* Folios: el pedido recibe folio al salir a ruta y ahí se cierra su entrega. */}
+          {order.routeFolio ? (
+            <>
+              <DetailField label="Folio de ruta" value={String(order.routeFolio)} />
+              <DetailField
+                label="Entrega confirmada"
+                value={
+                  order.deliveryConfirmedAt
+                    ? `${formatDateOnly(order.deliveredOn, {
+                        weekday: "long",
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                      })}${order.deliveryConfirmer?.name ? ` · ${order.deliveryConfirmer.name}` : ""}`
+                    : "Por confirmar en Folios"
+                }
+              />
+            </>
+          ) : null}
           <DetailField label="Total" value={money(order.total)} />
         </div>
       </section>
