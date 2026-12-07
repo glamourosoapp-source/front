@@ -208,7 +208,12 @@ export const confirmDeliverySchema = z
     { message: "Indica la forma de pago", path: ["paymentMethod"] }
   );
 
-/** Body de PUT /orders/folios/settings: el número con el que arranca la numeración. */
+/**
+ * Body de PUT /orders/folios/settings: el número con el que arranca la numeración y,
+ * opcional, desde qué instante cuentan los pedidos (`startsAt`: solo los levantados de
+ * ahí en adelante reciben folio). Sin mandarlo se conserva el que hubiera; null lo quita.
+ */
 export const folioSettingsSchema = z.object({
   startAt: z.number().int().min(1).max(2_000_000_000),
+  startsAt: z.union([z.string().datetime({ offset: true }), z.null()]).optional(),
 });

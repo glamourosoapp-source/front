@@ -20,6 +20,7 @@ import { RangePicker } from "@/components/pos-admin/PeriodPicker";
 import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { ListPagination } from "@/components/ui/ListPagination";
+import { businessTimeZone } from "@/lib/business-time";
 import { usePermissions } from "@/lib/permissions";
 import { httpClient, getApiErrorMessage } from "@/services/http-client";
 import type { FolioList, FolioRow } from "@/types";
@@ -31,6 +32,20 @@ const VIEWS: Array<{ value: FolioView; label: string }> = [
   { value: FOLIO_VIEWS.CONFIRMED, label: "Confirmados" },
   { value: FOLIO_VIEWS.ALL, label: "Todos" },
 ];
+
+/** "lun 7 dic, 3:00 p.m.": el corte de arranque en la hora del negocio. */
+function startLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("es-MX", {
+    timeZone: businessTimeZone(),
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 /** Las entregas agendadas van hacia adelante: el filtro por fecha de entrega deja elegir hasta aquí. */
 const DELIVERY_FILTER_DAYS_AHEAD = 30;
@@ -199,6 +214,7 @@ export function FoliosPage() {
           <p className="page-kicker">
             Lo que salió a repartir, con su folio. Confirma cada entrega con el día en que se entregó y cómo se
             pagó; un pedido entra aquí cuando se imprime su nota.
+            {data?.startsAt ? ` Llevan folio los pedidos levantados desde el ${startLabel(data.startsAt)}.` : ""}
             {data?.lastFolio != null ? ` Último folio: ${data.lastFolio}.` : ""}
           </p>
         </div>
