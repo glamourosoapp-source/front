@@ -16,7 +16,7 @@ export const BRAND = {
 
 const LOGO_URL = "/branding/glamouroso-logo-azul-sobre-blanco.svg";
 /** viewBox del SVG del logo: 477.68 × 117.25. */
-const LOGO_ASPECT = 477.68 / 117.25;
+export const LOGO_ASPECT = 477.68 / 117.25;
 
 export interface OrdersExportContext {
   /** Etiqueta del tab o filtro activo, ej. "Hoy", "Todos". */
@@ -102,7 +102,7 @@ export function exportFileStamp() {
 }
 
 /** Rasteriza el logo SVG a PNG (el SVG no se puede incrustar directo en jsPDF/exceljs). */
-async function loadLogoPng(widthPx: number): Promise<string | null> {
+export async function loadLogoPng(widthPx: number): Promise<string | null> {
   try {
     const response = await fetch(LOGO_URL);
     if (!response.ok) return null;
@@ -132,11 +132,11 @@ async function loadLogoPng(widthPx: number): Promise<string | null> {
 }
 
 /** "#rrggbb" → "FFRRGGBB" (formato ARGB de exceljs). */
-function argb(hex: string) {
+export function argb(hex: string) {
   return `FF${hex.slice(1).toUpperCase()}`;
 }
 
-function triggerDownload(buffer: ArrayBuffer, filename: string) {
+export function triggerDownload(buffer: ArrayBuffer, filename: string) {
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });

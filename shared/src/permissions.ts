@@ -22,7 +22,7 @@ const FULL_ACCESS: PermissionMap = Object.fromEntries(
   ])
 ) as PermissionMap;
 
-/** Usuarios sin perfil asignado conservan el comportamiento histórico: todo excepto configuración, usuarios, costo de productos, impresión de notas, conteos de inventario y mapa de oportunidad (módulos nuevos, se asignan por perfil; el mapa gasta en Google). */
+/** Usuarios sin perfil asignado conservan el comportamiento histórico: todo excepto configuración, usuarios, costo de productos, impresión de notas, folios de entrega, conteos de inventario y mapa de oportunidad (módulos nuevos, se asignan por perfil; el mapa gasta en Google). */
 const LEGACY_FALLBACK: PermissionMap = Object.fromEntries(
   PERMISSION_MODULES.map((module) => [
     module.key,
@@ -30,6 +30,7 @@ const LEGACY_FALLBACK: PermissionMap = Object.fromEntries(
     module.key === "users" ||
     module.key === "productCosts" ||
     module.key === "orderPrint" ||
+    module.key === "orderFolios" ||
     module.key === "posCounts" ||
     module.key === "expansion"
       ? {}

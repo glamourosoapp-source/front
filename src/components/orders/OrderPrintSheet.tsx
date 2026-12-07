@@ -133,7 +133,11 @@ export function OrderNote({ order }: { order: PrintableOrder }) {
     [
       ["Nombre", customer?.name || "—"],
       ["Teléfono", customer?.phone || "—"],
-      ["Número de pedido", order.orderNumber],
+      // Con folio de ruta (lo recibe al imprimirse por primera vez) va primero:
+      // es el número con el que la entrega se cierra en Folios.
+      order.routeFolio
+        ? ["Folio · Número de pedido", `${order.routeFolio} · ${order.orderNumber}`]
+        : ["Número de pedido", order.orderNumber],
     ],
     [
       ["Calle y número", address.street || "—"],

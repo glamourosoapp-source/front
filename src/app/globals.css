@@ -6268,6 +6268,139 @@ textarea.input {
   background: #f5f8fe;
 }
 
+/* ---- Folios (Operación → Folios) ----
+
+   Usa la tabla de pedidos a fábrica; aquí solo lo propio: el fondo suave que
+   acompaña a la franja (verde = confirmado y pagado, rojo = confirmado sin
+   pagar o parcial, ámbar = por confirmar con la entrega vencida). */
+.folios-table tr.is-success > td { background: #f4fbf6; }
+.folios-table tr.is-error > td { background: #fef5f5; }
+.folios-table tr.is-warning > td { background: #fffaeb; }
+.folios-table tr.is-void { --restock-row-tone: #cbd5e1; }
+.folios-table tr.is-void > td { color: var(--muted); }
+.folios-table tr.is-void .folios-folio strong { text-decoration: line-through; }
+
+.folios-table td strong {
+  font-weight: 600;
+}
+
+.folios-table td a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.folios-table td a:hover {
+  color: var(--glam-blue);
+  text-decoration: underline;
+}
+
+.folios-folio strong {
+  display: block;
+  color: var(--glam-navy);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.folios-customer {
+  min-width: 180px;
+  font-weight: 600;
+}
+
+.folios-delivery {
+  min-width: 190px;
+}
+
+.folios-table td small.folios-overdue {
+  color: #92400e;
+  font-weight: 700;
+}
+
+.folios-toolbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-bar .filter-meta .folios-overdue-count strong {
+  color: #b45309;
+}
+
+.folios-start {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 20px 22px;
+  border-left: 4px solid var(--glam-yellow, #ffe443);
+}
+
+.folios-start h2 {
+  margin: 0;
+  color: var(--glam-navy);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.folios-start p {
+  margin: 0;
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Modal "Confirmar entrega": arriba lo que ya se sabe del pedido, abajo lo que se captura. */
+.folio-confirm-head {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.folio-confirm-head dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.folio-confirm-head dd {
+  margin: 2px 0 0;
+  color: var(--glam-navy);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.folio-confirm-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.folio-confirm-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.folio-confirm-payment > span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .folio-confirm-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Etiqueta azul marino (pedido "En camino" con el flujo v2): texto blanco como
    las demás etiquetas de estado; el amarillo del tema es para botones. */
 .MuiChip-filled.MuiChip-colorSecondary {
