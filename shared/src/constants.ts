@@ -54,6 +54,9 @@ export const ORDER_PAYMENT_METHOD_VALUES = ORDER_PAYMENT_METHODS.map((method) =>
 
 export type OrderPaymentMethod = (typeof ORDER_PAYMENT_METHODS)[number]["value"];
 
+/** Largo máximo de la nota que se puede dejar al confirmar una entrega en Folios. */
+export const FOLIO_NOTE_MAX_LENGTH = 500;
+
 /** Forma de pago que propone Folios cuando el pedido no trae ninguna. */
 export const DEFAULT_ORDER_PAYMENT_METHOD: OrderPaymentMethod = "efectivo";
 

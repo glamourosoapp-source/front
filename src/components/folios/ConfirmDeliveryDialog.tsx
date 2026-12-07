@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from "@mui/material";
 import {
+  FOLIO_NOTE_MAX_LENGTH,
   ORDER_PAYMENT_METHODS,
   PAYMENT_STATUS,
   defaultDeliveredOn,
@@ -11,6 +12,8 @@ import {
 } from "@glamouroso/shared";
 import { toast } from "sonner";
 import { FilterSegmented } from "@/components/pos-admin/FilterBar";
+import { DayPicker } from "@/components/pos-admin/PeriodPicker";
+import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
 import { orderCreatorLabel, paymentMethodLabel, paymentStatusLabel } from "@/constants/orders";
 import { businessTimeZone } from "@/lib/business-time";
 import { formatDateOnly } from "@/lib/format-date-only";
@@ -56,6 +59,9 @@ function sentLabel(row: FolioRow): string {
  * cambió; Enter confirma. El mismo modal sirve para corregir uno ya confirmado:
  * entonces abre con lo que se capturó.
  *
+ * La fecha se elige con el calendario del selector de periodo (`DayPicker`), no
+ * con el del navegador: solo deja los días entre que salió el pedido y hoy.
+ *
  * Venta a domicilio de una sucursal: ya se cobró en la caja, así que el pago se
  * muestra bloqueado y no viaja (el servidor tampoco lo aceptaría).
  */
@@ -69,8 +75,9 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const [deliveredOn, setDeliveredOn] = useState("");
   const [paymentStatus, setPaymentStatus] = useState<FolioPaymentStatus>(PAYMENT_STATUS.PAID);
   const [paymentMethod, setPaymentMethod] = useState<string>("");
+  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  const dateRef = useRef<HTMLInputElement | null>(null);
+  const confirmRef = useRef<HTMLButtonElement | null>(null);
 
   const rowId = row?.id ?? null;
   const correcting = Boolean(row?.deliveryConfirmedAt);
@@ -94,6 +101,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
       setPaymentStatus(payment.paymentStatus as FolioPaymentStatus);
       setPaymentMethod(payment.paymentMethod);
     }
+    setNote(row.deliveryNote ?? "");
     // Solo al cambiar de renglón: un refresco en vivo no debe pisar lo que se está capturando.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowId]);
@@ -109,12 +117,30 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const methodError = !fromPos && charged && !paymentMethod ? "Indica la forma de pago" : "";
   const invalid = Boolean(dateError || methodError);
 
+  /** Atajos de la fecha: solo los días que caen entre que salió y hoy. */
+  const shortcuts = useMemo(() => {
+    if (!row || !today) return [];
+    const min = row.sentOn ?? "";
+    const allowed = (day: string) => day <= today && (!min || day >= min);
+    const yesterday = shiftDateOnly(today, -1);
+    const options: Array<{ value: string; label: string }> = [];
+    const scheduled = row.scheduledDeliveryDate ?? "";
+    if (scheduled && allowed(scheduled) && scheduled !== today && scheduled !== yesterday) {
+      options.push({ value: scheduled, label: `Agendada · ${formatDateOnly(scheduled, { day: "numeric", month: "short" })}` });
+    }
+    if (allowed(yesterday)) options.push({ value: yesterday, label: "Ayer" });
+    options.push({ value: today, label: "Hoy" });
+    return options;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rowId, today]);
+
   async function confirm(next: boolean) {
     if (!row || saving || invalid) return;
     setSaving(true);
     try {
       await httpClient.post(`/orders/${row.id}/confirm-delivery`, {
         deliveredOn,
+        note: note.trim() || null,
         ...(fromPos ? {} : { paymentStatus, paymentMethod: charged ? paymentMethod : paymentMethod || null }),
       });
       toast.success(
@@ -140,8 +166,8 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
       fullWidth
       maxWidth="sm"
       // El foco trampa de MUI pasa por el papel del diálogo al abrir; al terminar
-      // la transición se pone en la fecha para que Enter confirme sin tocar el ratón.
-      TransitionProps={{ onEntered: () => dateRef.current?.focus() }}
+      // la transición se pone en Confirmar para que Enter confirme sin tocar el ratón.
+      TransitionProps={{ onEntered: () => confirmRef.current?.focus() }}
     >
       {row ? (
         <form onSubmit={submit}>
@@ -177,19 +203,28 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
             </dl>
 
             <div className="folio-confirm-fields">
-              <TextField
-                label="Fecha de entrega"
-                type="date"
-                value={deliveredOn}
-                onChange={(event) => setDeliveredOn(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                inputRef={dateRef}
-                inputProps={{ max: today, min: row.sentOn ?? undefined }}
-                error={Boolean(dateError)}
-                helperText={dateError || "El día en que el cliente recibió el pedido"}
-                fullWidth
-                autoFocus
-              />
+              <div className="folio-confirm-field">
+                <span className="folio-confirm-label">Fecha de entrega</span>
+                <div className="folio-confirm-date">
+                  <DayPicker
+                    label="Fecha de entrega"
+                    value={deliveredOn}
+                    onChange={setDeliveredOn}
+                    today={today}
+                    min={row.sentOn}
+                    hint="El día en que el cliente recibió el pedido: entre que salió y hoy."
+                  />
+                  {shortcuts.length > 1 ? (
+                    <FilterSegmented
+                      label="Atajos de fecha"
+                      options={shortcuts}
+                      value={shortcuts.some((item) => item.value === deliveredOn) ? deliveredOn : null}
+                      onChange={setDeliveredOn}
+                    />
+                  ) : null}
+                </div>
+                {dateError ? <small className="folio-confirm-error">{dateError}</small> : null}
+              </div>
 
               {fromPos ? (
                 <Alert severity="info">
@@ -201,8 +236,8 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                 </Alert>
               ) : (
                 <>
-                  <div className="folio-confirm-payment">
-                    <span>Pago</span>
+                  <div className="folio-confirm-field">
+                    <span className="folio-confirm-label">Pago</span>
                     <FilterSegmented
                       label="Pago"
                       options={PAYMENT_OPTIONS}
@@ -230,6 +265,22 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                   </TextField>
                 </>
               )}
+
+              <TextField
+                label="Nota (opcional)"
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Ej. la recibió la vecina, pagará el viernes…"
+                InputLabelProps={{ shrink: true }}
+                inputProps={{ maxLength: FOLIO_NOTE_MAX_LENGTH }}
+                helperText={
+                  note.length > FOLIO_NOTE_MAX_LENGTH - 100 ? `${note.length} / ${FOLIO_NOTE_MAX_LENGTH}` : undefined
+                }
+                multiline
+                minRows={2}
+                maxRows={5}
+                fullWidth
+              />
             </div>
           </DialogContent>
           <DialogActions>
@@ -241,7 +292,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                 Confirmar y siguiente
               </Button>
             ) : null}
-            <Button type="submit" variant="contained" disabled={saving || invalid}>
+            <Button ref={confirmRef} type="submit" variant="contained" disabled={saving || invalid}>
               {correcting ? "Guardar corrección" : "Confirmar"}
             </Button>
           </DialogActions>

@@ -15,14 +15,9 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { FOLIO_CONFIRMABLE_STATUSES, FOLIO_VIEWS, ORDER_PAYMENT_METHODS } from "@glamouroso/shared";
 import type { FolioView } from "@glamouroso/shared";
-import {
-  FilterBar,
-  FilterDateRange,
-  FilterMeta,
-  FilterSearch,
-  FilterSegmented,
-  type DateRangeOption,
-} from "@/components/pos-admin/FilterBar";
+import { FilterBar, FilterMeta, FilterSearch, FilterSegmented } from "@/components/pos-admin/FilterBar";
+import { RangePicker } from "@/components/pos-admin/PeriodPicker";
+import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { ListPagination } from "@/components/ui/ListPagination";
 import { usePermissions } from "@/lib/permissions";
@@ -37,12 +32,8 @@ const VIEWS: Array<{ value: FolioView; label: string }> = [
   { value: FOLIO_VIEWS.ALL, label: "Todos" },
 ];
 
-const RANGES: DateRangeOption[] = [
-  { key: "todo", label: "Todo", days: null },
-  { key: "hoy", label: "Hoy", days: 0 },
-  { key: "7d", label: "7 días", days: 6 },
-  { key: "30d", label: "30 días", days: 29 },
-];
+/** Las entregas agendadas van hacia adelante: el filtro por fecha de entrega deja elegir hasta aquí. */
+const DELIVERY_FILTER_DAYS_AHEAD = 30;
 
 /** A qué fecha aplica el rango de la barra. */
 type DateField = "order" | "delivery";
@@ -345,16 +336,16 @@ export function FoliosPage() {
           <MenuItem value="order">Pedido</MenuItem>
           <MenuItem value="delivery">Entrega</MenuItem>
         </TextField>
-        <FilterDateRange
+        <RangePicker
           label={dateField === "order" ? "Fecha del pedido" : "Fecha de entrega"}
-          options={RANGES}
           from={range.from}
           to={range.to}
+          today={data?.today || undefined}
+          max={dateField === "delivery" && data?.today ? shiftDateOnly(data.today, DELIVERY_FILTER_DAYS_AHEAD) : undefined}
           onChange={(next) => {
             setRange(next);
             setPage(1);
           }}
-          collapsible
         />
         <FilterMeta>
           <strong>{(data?.total ?? 0).toLocaleString("es-MX")}</strong> {data?.total === 1 ? "folio" : "folios"}
@@ -406,8 +397,8 @@ export function FoliosPage() {
         <DialogTitle>Deshacer la confirmación</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            El folio {undoing?.routeFolio} regresa a Por confirmar: el pedido vuelve a estado Nuevo y se borra la
-            fecha de entrega capturada. El pago se queda como está.
+            El folio {undoing?.routeFolio} regresa a Por confirmar: el pedido vuelve a estado Nuevo y se borran la
+            fecha de entrega y la nota capturadas. El pago se queda como está.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

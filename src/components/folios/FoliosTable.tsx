@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button, Chip, IconButton, Tooltip } from "@mui/material";
-import { Undo2 } from "lucide-react";
+import { StickyNote, Undo2 } from "lucide-react";
 import { ORDER_STATUS, PAYMENT_STATUS, civilDaysBetween, folioTone } from "@glamouroso/shared";
 import type { FolioTone } from "@glamouroso/shared";
 import { GlamLoader } from "@/components/ui/GlamLoader";
@@ -178,6 +178,12 @@ export function FoliosTable({
                           : "Entregado"}
                         {row.deliveryConfirmer?.name ? ` · confirmó ${row.deliveryConfirmer.name}` : ""}
                       </small>
+                      {row.deliveryNote ? (
+                        <small className="folios-note" title={row.deliveryNote}>
+                          <StickyNote size={13} />
+                          <span>{row.deliveryNote}</span>
+                        </small>
+                      ) : null}
                     </>
                   ) : (
                     <>

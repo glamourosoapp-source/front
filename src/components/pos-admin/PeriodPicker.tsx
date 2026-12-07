@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Popover } from "@mui/material";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { FilterSegmented } from "./FilterBar";
 import { posWeekStart, shiftDateOnly, todayInMexico } from "./pos-labels";
 
@@ -146,9 +146,13 @@ interface MonthGridProps {
   to: string | null;
   onPick: (day: string) => void;
   onHover?: (day: string | null) => void;
+  /** Primer día que se puede elegir; los anteriores salen apagados. */
+  min?: string | null;
+  /** Último día que se puede elegir; por omisión, hoy. */
+  max?: string | null;
 }
 
-function MonthGrid({ month, weekStartDow, today, from, to, onPick, onHover }: MonthGridProps) {
+function MonthGrid({ month, weekStartDow, today, from, to, onPick, onHover, min, max }: MonthGridProps) {
   const cells = useMemo(() => monthCells(month, weekStartDow), [month, weekStartDow]);
   const headers = Array.from({ length: 7 }, (_, i) => WEEKDAYS_SHORT[(weekStartDow + i) % 7]!);
   return (
@@ -162,7 +166,7 @@ function MonthGrid({ month, weekStartDow, today, from, to, onPick, onHover }: Mo
         ))}
         {cells.map((day, index) => {
           if (!day) return <span key={`empty-${index}`} className="period-cell is-empty" />;
-          const disabled = day > today;
+          const disabled = day > (max ?? today) || Boolean(min && day < min);
           const isStart = from === day;
           const isEnd = to === day;
           const inRange = Boolean(from && to && day > from && day < to);
@@ -200,17 +204,25 @@ function MonthGrid({ month, weekStartDow, today, from, to, onPick, onHover }: Mo
 function CalendarNav({
   onPrev,
   onNext,
+  prevDisabled,
   nextDisabled,
   label,
 }: {
   onPrev: () => void;
   onNext: () => void;
+  prevDisabled?: boolean;
   nextDisabled?: boolean;
   label: string;
 }) {
   return (
     <>
-      <button type="button" className="period-nav is-prev" onClick={onPrev} aria-label={`${label} anterior`}>
+      <button
+        type="button"
+        className="period-nav is-prev"
+        onClick={onPrev}
+        disabled={prevDisabled}
+        aria-label={`${label} anterior`}
+      >
         <ChevronLeft size={18} />
       </button>
       <button
@@ -231,14 +243,17 @@ function CalendarNav({
 interface Preset {
   label: string;
   range: (today: string) => [string, string];
+  /** Usa la semana del punto de venta (viernes a jueves). */
+  posWeek?: boolean;
 }
 
 const RANGE_PRESETS: Preset[] = [
   { label: "Hoy", range: (t) => [t, t] },
   { label: "Ayer", range: (t) => [shiftDateOnly(t, -1), shiftDateOnly(t, -1)] },
-  { label: "Esta semana (vie–jue)", range: (t) => [posWeekStart(t), t] },
+  { label: "Esta semana (vie–jue)", range: (t) => [posWeekStart(t), t], posWeek: true },
   {
     label: "Semana pasada",
+    posWeek: true,
     range: (t) => {
       const start = shiftDateOnly(posWeekStart(t), -7);
       return [start, shiftDateOnly(start, 6)];
@@ -257,12 +272,17 @@ function RangeCalendar({
   today,
   onApply,
   onCancel,
+  presets = RANGE_PRESETS,
+  max,
 }: {
   from: string;
   to: string;
   today: string;
   onApply: (from: string, to: string) => void;
   onCancel: () => void;
+  presets?: Preset[];
+  /** Último día elegible; por omisión, hoy. */
+  max?: string | null;
 }) {
   // Borrador: el primer clic pone el inicio, el segundo el fin. Nada se aplica
   // hasta "Aplicar", así un clic suelto no dispara cinco consultas.
@@ -287,7 +307,7 @@ function RangeCalendar({
   };
 
   const activePreset = draftTo
-    ? RANGE_PRESETS.find((preset) => {
+    ? presets.find((preset) => {
         const [a, b] = preset.range(today);
         return a === draftFrom && b === draftTo;
       })?.label
@@ -299,7 +319,7 @@ function RangeCalendar({
     <div className="period-range">
       <aside className="period-presets" aria-label="Atajos de fecha">
         <span className="period-presets-title">Atajos</span>
-        {RANGE_PRESETS.map((preset) => (
+        {presets.map((preset) => (
           <button
             key={preset.label}
             type="button"
@@ -319,7 +339,7 @@ function RangeCalendar({
             label="Mes"
             onPrev={() => setViewEnd(shiftMonth(viewEnd, -1))}
             onNext={() => setViewEnd(shiftMonth(viewEnd, 1))}
-            nextDisabled={viewEnd >= monthStart(today)}
+            nextDisabled={viewEnd >= monthStart(max ?? today)}
           />
           <div className="period-month-wrap is-secondary">
             <MonthGrid
@@ -330,6 +350,7 @@ function RangeCalendar({
               to={previewTo}
               onPick={pick}
               onHover={setHover}
+              max={max}
             />
           </div>
           <div className="period-month-wrap">
@@ -341,6 +362,7 @@ function RangeCalendar({
               to={previewTo}
               onPick={pick}
               onHover={setHover}
+              max={max}
             />
           </div>
         </div>
@@ -380,11 +402,17 @@ function SingleMonthCalendar({
   week,
   today,
   onPick,
+  min,
+  hint,
 }: {
   value: string;
   week: boolean;
   today: string;
   onPick: (day: string) => void;
+  /** Primer día elegible (solo en modo día). */
+  min?: string | null;
+  /** Texto bajo el calendario; por omisión, el del punto de venta. */
+  hint?: string;
 }) {
   const [view, setView] = useState(monthStart(value));
   const [hover, setHover] = useState<string | null>(null);
@@ -399,6 +427,7 @@ function SingleMonthCalendar({
           label="Mes"
           onPrev={() => setView(shiftMonth(view, -1))}
           onNext={() => setView(shiftMonth(view, 1))}
+          prevDisabled={Boolean(min && view <= monthStart(min))}
           nextDisabled={view >= monthStart(today)}
         />
         <div className="period-month-wrap">
@@ -410,13 +439,15 @@ function SingleMonthCalendar({
             to={to}
             onPick={onPick}
             onHover={week ? setHover : undefined}
+            min={min}
           />
         </div>
       </div>
       <p className="period-hint">
-        {week
-          ? "Cada renglón es una semana del punto de venta, de viernes a jueves. Toca cualquier día."
-          : "Toca un día para ver su corte."}
+        {hint ??
+          (week
+            ? "Cada renglón es una semana del punto de venta, de viernes a jueves. Toca cualquier día."
+            : "Toca un día para ver su corte.")}
       </p>
     </div>
   );
@@ -607,6 +638,198 @@ export function PeriodPicker({ value, onChange }: { value: PeriodValue; onChange
             onPick={(month) => {
               // El "ancla" de un mes pasado es su primer día; del mes en curso, hoy.
               onChange({ ...value, anchor: month === monthStart(today) ? today : month });
+              setOpen(false);
+            }}
+          />
+        ) : null}
+      </Popover>
+    </>
+  );
+}
+
+/* ---- Un solo día, fuera de los filtros ---- */
+
+/** "Hoy · Lunes 7 de diciembre" (con el año si no es el de hoy). */
+export function dayPickerLabel(day: string, today: string = todayInMexico()): string {
+  const prefix = day === today ? "Hoy · " : day === shiftDateOnly(today, -1) ? "Ayer · " : "";
+  const year = day.slice(0, 4) !== today.slice(0, 4) ? ` de ${day.slice(0, 4)}` : "";
+  return `${prefix}${WEEKDAYS_LONG[dowOf(day)]} ${Number(day.slice(8, 10))} de ${MONTHS[Number(day.slice(5, 7)) - 1]}${year}`;
+}
+
+/**
+ * Un día con el mismo calendario del selector de periodo: botón que dice el
+ * día elegido, flechas para ir al anterior o al siguiente y el mes grande al
+ * abrirlo. Para capturar una fecha en un formulario (la entrega de un folio)
+ * sin el calendario chico del navegador. No deja elegir después de `today` ni
+ * antes de `min`.
+ */
+export function DayPicker({
+  value,
+  onChange,
+  today = todayInMexico(),
+  min,
+  label,
+  hint,
+}: {
+  value: string;
+  onChange: (day: string) => void;
+  today?: string;
+  min?: string | null;
+  /** Para lectores de pantalla: qué fecha es. */
+  label: string;
+  hint?: string;
+}) {
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const current = valid ? value : today;
+  return (
+    <>
+      <div className="period-trigger-group day-picker" role="group" aria-label={label}>
+        <button
+          type="button"
+          className="period-step"
+          onClick={() => onChange(shiftDateOnly(current, -1))}
+          disabled={Boolean(min && current <= min)}
+          aria-label="Día anterior"
+        >
+          <ChevronLeft size={17} />
+        </button>
+        <button
+          ref={anchorRef}
+          type="button"
+          className={`period-trigger${open ? " is-open" : ""}`}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <CalendarDays size={16} />
+          <span className="period-trigger-label">{valid ? dayPickerLabel(value, today) : "Elige el día"}</span>
+          <ChevronDown size={15} className="period-trigger-caret" />
+        </button>
+        <button
+          type="button"
+          className="period-step"
+          onClick={() => onChange(shiftDateOnly(current, 1))}
+          disabled={current >= today}
+          aria-label="Día siguiente"
+        >
+          <ChevronRight size={17} />
+        </button>
+      </div>
+      <Popover
+        open={open}
+        anchorEl={anchorRef.current}
+        onClose={() => setOpen(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        slotProps={{ paper: { className: "period-popover", elevation: 0 } }}
+      >
+        {open ? (
+          <SingleMonthCalendar
+            value={current}
+            week={false}
+            today={today}
+            min={min}
+            hint={hint}
+            onPick={(day) => {
+              onChange(day);
+              setOpen(false);
+            }}
+          />
+        ) : null}
+      </Popover>
+    </>
+  );
+}
+
+/* ---- Rango opcional para una barra de filtros ---- */
+
+const GENERAL_PRESETS = RANGE_PRESETS.filter((preset) => !preset.posWeek);
+
+/**
+ * Rango de fechas de una barra de filtros con el calendario grande de dos
+ * meses y sus atajos. A diferencia de `PeriodPicker`, el rango es **opcional**:
+ * vacío (`from` y `to` en blanco) significa sin filtrar, y la ✕ lo quita.
+ * No trae los atajos de la semana del punto de venta (viernes a jueves), que
+ * fuera de la caja confunden.
+ */
+export function RangePicker({
+  from,
+  to,
+  onChange,
+  label,
+  emptyLabel = "Cualquier fecha",
+  today = todayInMexico(),
+  max,
+}: {
+  from: string;
+  to: string;
+  onChange: (range: { from: string; to: string }) => void;
+  /** Para lectores de pantalla: qué fecha filtra. */
+  label: string;
+  emptyLabel?: string;
+  today?: string;
+  /** Último día elegible; por omisión, hoy. */
+  max?: string | null;
+}) {
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const active = Boolean(from || to);
+  // Un extremo en blanco se completa con el otro para poder pintarlo.
+  const start = from || to;
+  const end = to || from;
+  const days = active ? daysBetween(start, end) : 0;
+  return (
+    <>
+      <div className="period-trigger-group range-picker" role="group" aria-label={label}>
+        <button
+          ref={anchorRef}
+          type="button"
+          className={`period-trigger${open ? " is-open" : ""}`}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <CalendarDays size={16} />
+          <span className="period-trigger-label">{active ? rangeText(start, end) : emptyLabel}</span>
+          {active ? (
+            <span className="period-trigger-sub">
+              {days} {days === 1 ? "día" : "días"}
+            </span>
+          ) : null}
+          <ChevronDown size={15} className="period-trigger-caret" />
+        </button>
+        {active ? (
+          <button
+            type="button"
+            className="period-step"
+            onClick={() => onChange({ from: "", to: "" })}
+            aria-label={`Quitar el filtro: ${label}`}
+            title="Quitar el filtro de fecha"
+          >
+            <X size={16} />
+          </button>
+        ) : null}
+      </div>
+      <Popover
+        open={open}
+        anchorEl={anchorRef.current}
+        onClose={() => setOpen(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        slotProps={{ paper: { className: "period-popover", elevation: 0 } }}
+      >
+        {open ? (
+          <RangeCalendar
+            key={`${start}-${end}`}
+            // Sin filtro todavía: el calendario abre con los últimos 7 días marcados.
+            from={active ? start : shiftDateOnly(today, -6)}
+            to={active ? end : today}
+            today={today}
+            max={max}
+            presets={GENERAL_PRESETS}
+            onCancel={() => setOpen(false)}
+            onApply={(a, b) => {
+              onChange({ from: a, to: b });
               setOpen(false);
             }}
           />

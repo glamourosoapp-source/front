@@ -216,6 +216,8 @@ export interface FolioRow {
   daysToDeliver: number | null;
   deliveryConfirmedAt: string | null;
   deliveryConfirmer: { id: string; name: string } | null;
+  /** Nota que se dejó al confirmar la entrega. */
+  deliveryNote: string | null;
   posSaleId: string | null;
   posSale: { branch?: { id: string; code: string; name: string } | null } | null;
   customer: { id: string; name: string } | null;
@@ -296,6 +298,8 @@ export interface Order {
   deliveryConfirmedAt?: string | null;
   deliveryConfirmedBy?: string | null;
   deliveryConfirmer?: { id: string; name: string } | null;
+  /** Nota que dejó quien confirmó la entrega en Folios. */
+  deliveryNote?: string | null;
   /** Ticket de la caja del que nació (venta a domicilio); null = pedido del CRM o del agente. */
   posSaleId?: string | null;
   posSale?: {

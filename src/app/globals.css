@@ -6382,17 +6382,73 @@ textarea.input {
   gap: 16px;
 }
 
-.folio-confirm-payment {
+.folio-confirm-field {
+  display: grid;
+  gap: 6px;
+}
+
+.folio-confirm-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.folio-confirm-date {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.folio-confirm-payment > span {
-  color: var(--muted);
-  font-size: 13px;
+/* El día elegido se lleva el ancho que sobre; los atajos van a su lado. */
+.folio-confirm-date .day-picker {
+  flex: 1 1 280px;
+}
+
+.folio-confirm-date .day-picker .period-trigger {
+  flex: 1 1 auto;
+}
+
+.folio-confirm-date .day-picker .period-trigger-caret {
+  margin-left: auto;
+}
+
+.folio-confirm-error {
+  color: #c62828;
+  font-size: 12.5px;
   font-weight: 600;
+}
+
+/* Nota de la entrega bajo la fecha: un renglón, completa al pasar el cursor. */
+.folios-table td small.folios-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 260px;
+  color: var(--glam-navy);
+}
+
+.folios-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--glam-blue);
+}
+
+.folios-note span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El rango de la barra de filtros: la ✕ que lo quita va pegada al botón. */
+.range-picker .period-trigger {
+  border-left: 0;
+}
+
+.range-picker .period-trigger:last-child {
+  border-right: 0;
 }
 
 @media (max-width: 560px) {
