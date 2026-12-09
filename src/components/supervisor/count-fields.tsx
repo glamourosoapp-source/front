@@ -29,7 +29,7 @@ export interface FieldSpec {
 /**
  * Los campos de cada renglón, según cómo se cuenta en la tienda:
  * líquidos = envases llenos + litros del abierto (de ½ en ½); cajas = cajas
- * + piezas sueltas; piezas = piezas.
+ * + piezas sueltas (rollos + piezas si se cuenta en rollos); piezas = piezas.
  */
 export function fieldsFor(item: InventoryCountItem): FieldSpec[] {
   const packSize = Number(item.packSize) || 1;
@@ -47,13 +47,22 @@ export function fieldsFor(item: InventoryCountItem): FieldSpec[] {
     const pack = unitLabel(2, "paquete", item.packLabel || "caja");
     return [
       { key: "packs", label: `${pack.charAt(0).toUpperCase()}${pack.slice(1)}`, step: 1, decimal: false },
-      { key: "loose", label: "Piezas sueltas", step: 1, decimal: false },
+      { key: "loose", label: looseLabel(item.packLabel), step: 1, decimal: false },
     ];
   }
   return [{ key: "loose", label: "Piezas", step: 1, decimal: false }];
 }
 
-/** "Bidón de 20 L", "Caja de 12 pz", "Pieza". */
+/**
+ * Junto a una caja se cuentan "Piezas sueltas"; junto a un empaque que se abre
+ * en la tienda (el rollo de 50 del rollo precortado) se cuentan "Piezas".
+ */
+function looseLabel(packLabel: string | null | undefined): string {
+  const pack = packLabel?.trim().toLowerCase() || "caja";
+  return ["caja", "bolsa", "paquete"].includes(pack) ? "Piezas sueltas" : "Piezas";
+}
+
+/** "Bidón de 20 L", "Caja de 12 pz", "Rollo de 50 pz", "Pieza". */
 export function packDescription(item: InventoryCountItem): string {
   const packSize = Number(item.packSize) || 1;
   const label = item.packLabel?.trim() || (item.unit === "liters" ? "bidón" : packSize > 1 ? "caja" : "pieza");
