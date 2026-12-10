@@ -174,7 +174,7 @@ export const printOrdersSchema = z.object({
  */
 export const queryFoliosSchema = paginationSchema.extend({
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  view: z.enum([FOLIO_VIEWS.PENDING, FOLIO_VIEWS.CONFIRMED, FOLIO_VIEWS.ALL]).default(FOLIO_VIEWS.PENDING),
+  view: z.enum([FOLIO_VIEWS.PENDING, FOLIO_VIEWS.CONFIRMED, FOLIO_VIEWS.CANCELLED, FOLIO_VIEWS.ALL]).default(FOLIO_VIEWS.PENDING),
   paymentStatus: z.union([paymentStatus, z.literal(""), z.null()]).optional(),
   paymentMethod: z.union([z.string().max(40), z.literal(""), z.null()]).optional(),
   createdBy: z.union([z.string().uuid(), z.literal(""), z.null()]).optional(),
@@ -219,6 +219,11 @@ export const confirmDeliverySchema = z
       !data.paymentStatus || data.paymentStatus === PAYMENT_STATUS.UNPAID || Boolean(data.paymentMethod),
     { message: "Indica la forma de pago", path: ["paymentMethod"] }
   );
+
+/** Body de POST /orders/:id/cancel-folio: el motivo es obligatorio. */
+export const cancelFolioSchema = z.object({
+  reason: z.string().trim().min(3, "Escribe el motivo de la cancelación").max(FOLIO_NOTE_MAX_LENGTH),
+});
 
 /**
  * Body de PUT /orders/folios/settings: el número con el que arranca la numeración y,

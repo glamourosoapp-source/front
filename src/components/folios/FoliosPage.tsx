@@ -30,6 +30,7 @@ import { FoliosTable } from "./FoliosTable";
 const VIEWS: Array<{ value: FolioView; label: string }> = [
   { value: FOLIO_VIEWS.PENDING, label: "Por confirmar" },
   { value: FOLIO_VIEWS.CONFIRMED, label: "Confirmados" },
+  { value: FOLIO_VIEWS.CANCELLED, label: "Cancelados" },
   { value: FOLIO_VIEWS.ALL, label: "Todos" },
 ];
 
@@ -60,6 +61,7 @@ const EXPORT_MAX_PAGES = 25;
 const EMPTY_TEXT: Record<FolioView, string> = {
   [FOLIO_VIEWS.PENDING]: "No hay entregas por confirmar con este filtro.",
   [FOLIO_VIEWS.CONFIRMED]: "No hay entregas confirmadas con este filtro.",
+  [FOLIO_VIEWS.CANCELLED]: "No hay pedidos cancelados con este filtro.",
   [FOLIO_VIEWS.ALL]: "No hay folios con este filtro.",
 };
 
@@ -92,6 +94,9 @@ export function FoliosPage() {
   const [confirming, setConfirming] = useState<FolioRow | null>(null);
   const [undoing, setUndoing] = useState<FolioRow | null>(null);
   const [undoSaving, setUndoSaving] = useState(false);
+  const [cancelling, setCancelling] = useState<FolioRow | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelSaving, setCancelSaving] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const tableTop = useRef<HTMLDivElement | null>(null);
 
@@ -172,6 +177,21 @@ export function FoliosPage() {
       toast.error(getApiErrorMessage(error, "No se pudo deshacer la confirmación"));
     } finally {
       setUndoSaving(false);
+    }
+  }
+
+  async function cancelOrder() {
+    if (!cancelling || cancelReason.trim().length < 3) return;
+    setCancelSaving(true);
+    try {
+      await httpClient.post(`/orders/${cancelling.id}/cancel-folio`, { reason: cancelReason.trim() });
+      toast.success(`Pedido del folio ${cancelling.routeFolio} cancelado`);
+      setCancelling(null);
+      void load({ silent: true });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "No se pudo cancelar el pedido"));
+    } finally {
+      setCancelSaving(false);
     }
   }
 
@@ -377,6 +397,10 @@ export function FoliosPage() {
         canEditConfirmed={isAdmin}
         onConfirm={setConfirming}
         onUndo={setUndoing}
+        onCancel={(row) => {
+          setCancelReason("");
+          setCancelling(row);
+        }}
         emptyText={
           started
             ? EMPTY_TEXT[view]
@@ -425,6 +449,54 @@ export function FoliosPage() {
             Deshacer
           </Button>
         </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(cancelling)}
+        onClose={cancelSaving ? undefined : () => setCancelling(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void cancelOrder();
+          }}
+        >
+          <DialogTitle>Cancelar el pedido · Folio {cancelling?.routeFolio}</DialogTitle>
+          <DialogContent>
+            <DialogContentText sx={{ mb: 2 }}>
+              {cancelling?.orderNumber} de {cancelling?.customer?.name ?? "—"}. El pedido queda Cancelado y pasa a
+              la pestaña Cancelados; el folio no se reutiliza.
+              {cancelling?.posSaleId ? " Es venta a domicilio de sucursal: también se anula su ticket de caja." : ""}
+            </DialogContentText>
+            <TextField
+              label="Motivo (obligatorio)"
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              placeholder="Ej. el cliente ya no lo quiso, se devolvió completo…"
+              autoFocus
+              required
+              multiline
+              minRows={2}
+              fullWidth
+              inputProps={{ maxLength: 500 }}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setCancelling(null)} disabled={cancelSaving}>
+              Volver
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              color="error"
+              disabled={cancelSaving || cancelReason.trim().length < 3}
+            >
+              Cancelar pedido
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
 
       <FolioStartDialog
