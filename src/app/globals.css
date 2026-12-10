@@ -6480,6 +6480,17 @@ textarea.input {
   background: #fffbeb;
 }
 
+.folio-lines tr.is-extra td {
+  background: #eff6ff;
+}
+
+.folio-lines-extra {
+  display: block;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .folio-lines tr.is-removed td {
   background: #fef2f2;
 }
