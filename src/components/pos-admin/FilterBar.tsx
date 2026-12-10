@@ -75,7 +75,7 @@ export function FilterSegmented<T extends string>({
   onChange,
   label,
 }: {
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: string; disabled?: boolean }>;
   value: T | null;
   onChange: (value: T) => void;
   label: string;
@@ -88,6 +88,7 @@ export function FilterSegmented<T extends string>({
           type="button"
           className={option.value === value ? "active" : ""}
           aria-pressed={option.value === value}
+          disabled={option.disabled}
           onClick={() => onChange(option.value)}
         >
           {option.label}
