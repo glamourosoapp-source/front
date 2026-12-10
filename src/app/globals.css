@@ -6154,6 +6154,16 @@ textarea.input {
   color: #c62828;
 }
 
+.folio-lines-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.folio-lines tr.is-exchange td {
+  background: #ecfdf5;
+}
+
 .folio-lines-stepper {
   display: inline-flex;
   align-items: center;

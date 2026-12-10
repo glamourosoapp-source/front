@@ -209,6 +209,8 @@ export const confirmDeliverySchema = z
       .array(z.object({ id: z.string().uuid(), quantity: z.number().min(0).max(1_000_000) }))
       .max(500)
       .optional(),
+    /** Bidones vacíos que el cliente entregó a cambio; cada uno descuenta su costo. */
+    containersExchanged: z.number().int().min(0).max(100_000).optional(),
     /** Importe final capturado a mano; si difiere del calculado es un ajuste y pide nota. */
     total: z.number().min(0).max(100_000_000).optional(),
   })

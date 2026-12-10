@@ -248,8 +248,10 @@ export interface FolioLines {
   lines: FolioLine[];
   deliveryFee: number;
   discount: number;
-  /** Bidones que traía la nota antes de cualquier regreso. */
+  /** Bidones que traía la nota antes de cualquier regreso o cambio. */
   containersBaseline: number;
+  /** Bidones vacíos que el cliente entregó a cambio (0 si ninguno). */
+  containersExchanged: number;
   containerUnitPrice: number;
   /** Ajuste manual vigente (0 si no hay). */
   adjustment: number;

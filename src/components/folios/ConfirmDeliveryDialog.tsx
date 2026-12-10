@@ -91,9 +91,11 @@ function sentLabel(row: FolioRow): string {
  * mano (otro motivo: redondeo, descuento acordado…); entonces es un ajuste y la
  * nota pasa a ser obligatoria. Quitar productos no pide nota.
  *
- * Venta a domicilio de una sucursal: ya se cobró en la caja, así que el pago,
- * los productos y el importe se muestran bloqueados y no viajan (el servidor
- * tampoco los aceptaría).
+ * Bidones a cambio: los vacíos que entregó el cliente; cada uno descuenta el
+ * costo del bidón del importe.
+ *
+ * Venta a domicilio de una sucursal: ya se cobró en la caja, así que el pago se
+ * muestra bloqueado y no viaja; productos, bidones e importe sí se corrigen.
  */
 export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, onConfirmed }: ConfirmDeliveryDialogProps) {
   // Al cerrar, el modal conserva el último renglón mientras termina su animación.
@@ -113,6 +115,8 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const [delivered, setDelivered] = useState<Record<string, number>>({});
   /** Importe escrito a mano; null = el calculado. */
   const [typedTotal, setTypedTotal] = useState<string | null>(null);
+  /** Bidones vacíos que el cliente entregó a cambio. */
+  const [exchanged, setExchanged] = useState(0);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
 
   const rowId = row?.id ?? null;
@@ -142,6 +146,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
     setLinesError("");
     setDelivered({});
     setTypedTotal(null);
+    setExchanged(0);
     let cancelled = false;
     httpClient
       .get<FolioLines>(`/orders/${row.id}/folio-lines`)
@@ -149,6 +154,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
         if (cancelled) return;
         setLineData(data);
         setDelivered(Object.fromEntries(data.lines.map((line) => [line.id, line.deliveredQuantity])));
+        setExchanged(data.containersExchanged ?? 0);
         // Un importe ya ajustado abre como escrito a mano, para que se vea y se pueda quitar.
         if (data.adjustment) setTypedTotal(data.total.toFixed(2));
       })
@@ -189,9 +195,10 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
             discount: lineData.discount,
             containersBaseline: lineData.containersBaseline,
             containerUnitPrice: lineData.containerUnitPrice,
+            containersExchanged: exchanged,
           })
         : null,
-    [lineData, lines]
+    [lineData, lines, exchanged]
   );
   const linesChanged = Boolean(
     lineData?.lines.some((line) => Math.abs((delivered[line.id] ?? line.deliveredQuantity) - line.deliveredQuantity) > 0.0001)
@@ -207,7 +214,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const allReturned = Boolean(lineData && lines.length && !lines.some((line) => line.deliveredQuantity > 0));
   const linesError2 = allReturned ? "Si el cliente regresó todo, cancela el pedido en lugar de confirmar la entrega." : "";
   const noteError = adjusted && !note.trim() ? "Escribe por qué cambió el importe" : "";
-  const invalid = Boolean(dateError || methodError || totalError || noteError || linesError2 || (!fromPos && !lineData && !linesError));
+  const invalid = Boolean(dateError || methodError || totalError || noteError || linesError2 || (!lineData && !linesError));
 
   function setLineQuantity(id: string, value: number, max: number) {
     setDelivered((current) => ({ ...current, [id]: Math.min(max, Math.max(0, round2(value))) }));
@@ -238,9 +245,10 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
         deliveredOn,
         note: note.trim() || null,
         ...(fromPos ? {} : { paymentStatus, paymentMethod: charged ? paymentMethod : paymentMethod || null }),
-        ...(!fromPos && lineData
+        ...(lineData && computed
           ? {
               items: lines.map((line) => ({ id: line.id, quantity: line.deliveredQuantity })),
+              containersExchanged: computed.containersExchanged,
               // Solo un importe escrito a mano viaja: si no, el servidor usa el calculado
               // (y conserva un ajuste que ya hubiera si no se tocó).
               ...(typedTotal !== null ? { total: adjusted && typedValue != null ? round2(typedValue) : computed!.total } : {}),
@@ -309,7 +317,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
             <div className="folio-confirm-fields">
               <div className="folio-confirm-field">
                 <span className="folio-confirm-label">
-                  Productos{fromPos ? "" : " · quita o baja lo que el cliente regresó"}
+                  Productos · quita o baja lo que el cliente regresó
                 </span>
                 {linesError ? (
                   <Alert severity="warning">{linesError}. Puedes confirmar la entrega sin cambiar productos.</Alert>
@@ -325,7 +333,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                         <th className="is-num">Precio</th>
                         <th className="is-center">Entregado</th>
                         <th className="is-num">Importe</th>
-                        {fromPos ? null : <th aria-label="Quitar" />}
+                        <th aria-label="Quitar" />
                       </tr>
                     </thead>
                     <tbody>
@@ -344,9 +352,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                             </td>
                             <td className="is-num">{formatMoney(line.unitPrice)}</td>
                             <td className="is-center">
-                              {fromPos ? (
-                                `${qty(line.deliveredQuantity)} ${line.unit}`
-                              ) : (
+                              {(
                                 <div className="folio-lines-stepper">
                                   <IconButton
                                     size="small"
@@ -372,7 +378,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                               )}
                             </td>
                             <td className="is-num">{formatMoney(line.deliveredQuantity * line.unitPrice)}</td>
-                            {fromPos ? null : (
+                            {(
                               <td className="is-center">
                                 {removed || returned > 0 ? (
                                   <Tooltip title="Reponer lo que salió">
@@ -400,6 +406,65 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                           </tr>
                         );
                       })}
+                      {computed && computed.containersAvailable > 0 ? (
+                        <tr className={computed.containersExchanged > 0 ? "is-exchange" : undefined}>
+                          <td>
+                            <span className="folio-lines-name">Bidones a cambio</span>
+                            <small className="folio-lines-hint">
+                              Vacíos que entregó el cliente: cada uno descuenta {formatMoney(lineData.containerUnitPrice)}
+                            </small>
+                          </td>
+                          <td className="is-num">−{formatMoney(lineData.containerUnitPrice)}</td>
+                          <td className="is-center">
+                            <div className="folio-lines-stepper">
+                              <IconButton
+                                size="small"
+                                aria-label="Un bidón a cambio menos"
+                                disabled={computed.containersExchanged <= 0}
+                                onClick={() => setExchanged(computed.containersExchanged - 1)}
+                              >
+                                <Minus size={14} />
+                              </IconButton>
+                              <span>
+                                {computed.containersExchanged}
+                                <small> / {computed.containersAvailable}</small>
+                              </span>
+                              <IconButton
+                                size="small"
+                                aria-label="Un bidón a cambio más"
+                                disabled={computed.containersExchanged >= computed.containersAvailable}
+                                onClick={() => setExchanged(computed.containersExchanged + 1)}
+                              >
+                                <Plus size={14} />
+                              </IconButton>
+                            </div>
+                          </td>
+                          <td className="is-num">
+                            {computed.containersExchanged
+                              ? `−${formatMoney(computed.containersExchanged * lineData.containerUnitPrice)}`
+                              : formatMoney(0)}
+                          </td>
+                          <td className="is-center">
+                            {computed.containersExchanged > 0 ? (
+                              <Tooltip title="Sin bidones a cambio">
+                                <IconButton size="small" aria-label="Quitar bidones a cambio" onClick={() => setExchanged(0)}>
+                                  <Undo2 size={15} />
+                                </IconButton>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip title="Entregó todos los vacíos">
+                                <IconButton
+                                  size="small"
+                                  aria-label="Todos los bidones a cambio"
+                                  onClick={() => setExchanged(computed.containersAvailable)}
+                                >
+                                  <Plus size={15} />
+                                </IconButton>
+                              </Tooltip>
+                            )}
+                          </td>
+                        </tr>
+                      ) : null}
                     </tbody>
                   </table>
                 )}
@@ -407,7 +472,8 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                   <small className="folio-lines-summary">
                     Productos {formatMoney(computed.subtotal)}
                     {lineData.deliveryFee ? ` · Envío ${formatMoney(lineData.deliveryFee)}` : ""}
-                    {computed.containersFee ? ` · Bidones (${computed.containersCount}) ${formatMoney(computed.containersFee)}` : ""}
+                    {computed.containersFee ? ` · Bidones cobrados (${computed.containersCount}) ${formatMoney(computed.containersFee)}` : ""}
+                    {computed.containersExchanged ? ` · ${computed.containersExchanged} a cambio` : ""}
                     {lineData.discount ? ` · Descuento −${formatMoney(lineData.discount)}` : ""}
                     {" = "}
                     <strong>{formatMoney(computed.total)}</strong>
@@ -416,7 +482,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                 {linesError2 ? <small className="folio-confirm-error">{linesError2}</small> : null}
               </div>
 
-              {!fromPos && lineData && computed ? (
+              {lineData && computed ? (
                 <div className="folio-confirm-total">
                   <TextField
                     label="Importe a cobrar"
@@ -431,7 +497,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                       totalError ||
                       (adjusted
                         ? `Ajustado a mano: ${typedValue! > computed.total ? "+" : "−"}${formatMoney(Math.abs(round2(typedValue! - computed.total)))} sobre el calculado. La nota es obligatoria.`
-                        : linesChanged || returnedSomething
+                        : linesChanged || returnedSomething || computed.containersExchanged > 0
                           ? "Recalculado con lo que el cliente se quedó. Edítalo solo si cambió por otro motivo."
                           : "Edítalo solo si el importe cambió por otro motivo (pide nota).")
                     }
@@ -478,8 +544,8 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                   Venta a domicilio de la sucursal{" "}
                   <strong>{row.posSale?.branch?.name ?? row.posSale?.branch?.code ?? ""}</strong>: se cobró en la
                   caja ({paymentStatusLabel(row.paymentStatus)}
-                  {row.paymentMethod ? ` · ${paymentMethodLabel(row.paymentMethod)}` : ""}), así que aquí solo se
-                  confirma el día de entrega.
+                  {row.paymentMethod ? ` · ${paymentMethodLabel(row.paymentMethod)}` : ""}), así que el pago no se
+                  cambia aquí. Productos, bidones e importe sí se corrigen arriba.
                 </Alert>
               ) : (
                 <>
