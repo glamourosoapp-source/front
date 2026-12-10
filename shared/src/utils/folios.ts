@@ -85,8 +85,8 @@ export const FOLIO_CONFIRMABLE_STATUSES: string[] = [
 export type FolioTone = "confirmed" | "unpaid" | "overdue" | "pending" | "void";
 
 /**
- * Color del renglón: verde = confirmado y pagado; rojo = confirmado sin pagar o
- * parcial; ámbar = por confirmar con la entrega agendada ya vencida; sin color
+ * Color del renglón: verde = confirmado y pagado; rojo = confirmado sin pagar,
+ * parcial o con el importe ajustado a mano (un ajuste nunca cuenta como pagado completo); ámbar = por confirmar con la entrega agendada ya vencida; sin color
  * = por confirmar a tiempo. Cancelados y eliminados salen apagados.
  */
 export function folioTone(
@@ -95,12 +95,14 @@ export function folioTone(
     paymentStatus?: string | null;
     scheduledDeliveryDate?: string | null;
     deliveryConfirmedAt?: string | Date | null;
+    deliveryAdjustment?: string | number | null;
   },
   today: string
 ): FolioTone {
   if (!FOLIO_CONFIRMABLE_STATUSES.includes(row.status)) return "void";
   if (row.deliveryConfirmedAt) {
-    return row.paymentStatus === PAYMENT_STATUS.PAID ? "confirmed" : "unpaid";
+    const adjusted = Number(row.deliveryAdjustment || 0) !== 0;
+    return row.paymentStatus === PAYMENT_STATUS.PAID && !adjusted ? "confirmed" : "unpaid";
   }
   const scheduled = row.scheduledDeliveryDate ?? "";
   return DATE_ONLY.test(scheduled) && scheduled < today ? "overdue" : "pending";

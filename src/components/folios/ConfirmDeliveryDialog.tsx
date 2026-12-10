@@ -216,6 +216,20 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const noteError = adjusted && !note.trim() ? "Escribe por qué cambió el importe" : "";
   const invalid = Boolean(dateError || methodError || totalError || noteError || linesError2 || (!lineData && !linesError));
 
+  // Importe ajustado a mano: no se cobró lo de la nota, el pago pasa a Parcial
+  // (el servidor hace lo mismo). Sin ajuste se puede volver a elegir Pagado.
+  const paymentLocked = adjusted && !fromPos;
+  useEffect(() => {
+    if (paymentLocked && paymentStatus === PAYMENT_STATUS.PAID) setPaymentStatus(PAYMENT_STATUS.PARTIAL);
+  }, [paymentLocked, paymentStatus]);
+  const paymentOptions = useMemo(
+    () =>
+      PAYMENT_OPTIONS.map((option) =>
+        option.value === PAYMENT_STATUS.PAID ? { ...option, disabled: paymentLocked } : option
+      ),
+    [paymentLocked]
+  );
+
   function setLineQuantity(id: string, value: number, max: number) {
     setDelivered((current) => ({ ...current, [id]: Math.min(max, Math.max(0, round2(value))) }));
   }
@@ -553,10 +567,15 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                     <span className="folio-confirm-label">Pago</span>
                     <FilterSegmented
                       label="Pago"
-                      options={PAYMENT_OPTIONS}
+                      options={paymentOptions}
                       value={paymentStatus}
                       onChange={setPaymentStatus}
                     />
+                    {paymentLocked ? (
+                      <small className="folio-lines-hint">
+                        Con el importe ajustado a mano el pago queda como Parcial.
+                      </small>
+                    ) : null}
                   </div>
                   <TextField
                     select
