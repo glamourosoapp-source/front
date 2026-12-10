@@ -71,6 +71,8 @@ export const DEFAULT_ORDER_PAYMENT_METHOD: OrderPaymentMethod = "efectivo";
 export const FOLIO_VIEWS = {
   PENDING: "pending",
   CONFIRMED: "confirmed",
+  /** Pedidos con folio que se cancelaron (con su motivo). */
+  CANCELLED: "cancelled",
   ALL: "all",
 } as const;
 

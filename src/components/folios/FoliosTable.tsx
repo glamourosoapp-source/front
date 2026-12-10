@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button, Chip, IconButton, Tooltip } from "@mui/material";
-import { StickyNote, Undo2 } from "lucide-react";
+import { Ban, StickyNote, Undo2 } from "lucide-react";
 import { ORDER_STATUS, PAYMENT_STATUS, civilDaysBetween, folioTone } from "@glamouroso/shared";
 import type { FolioTone } from "@glamouroso/shared";
 import { GlamLoader } from "@/components/ui/GlamLoader";
@@ -28,6 +28,8 @@ interface FoliosTableProps {
   canEditConfirmed: boolean;
   onConfirm: (row: FolioRow) => void;
   onUndo: (row: FolioRow) => void;
+  /** Cancelar el pedido (solo administradores, igual que corregir). */
+  onCancel: (row: FolioRow) => void;
   emptyText: string;
 }
 
@@ -74,6 +76,7 @@ export function FoliosTable({
   canEditConfirmed,
   onConfirm,
   onUndo,
+  onCancel,
   emptyText,
 }: FoliosTableProps) {
   if (loading && !rows.length) {
@@ -174,7 +177,24 @@ export function FoliosTable({
                 </td>
                 <td className="folios-delivery">
                   {isVoid ? (
-                    <Chip size="small" variant="outlined" label={orderStatusLabel(row.status)} />
+                    <>
+                      <Chip size="small" variant="outlined" label={orderStatusLabel(row.status)} />
+                      {row.cancelledAt ? (
+                        <small>
+                          {new Date(row.cancelledAt).toLocaleDateString("es-MX", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </small>
+                      ) : null}
+                      {row.deliveryNote ? (
+                        <small className="folios-note" title={row.deliveryNote}>
+                          <StickyNote size={13} />
+                          <span>{row.deliveryNote}</span>
+                        </small>
+                      ) : null}
+                    </>
                   ) : confirmed ? (
                     <>
                       <strong>{formatDateOnly(row.deliveredOn) || "—"}</strong>
@@ -207,6 +227,18 @@ export function FoliosTable({
                   )}
                 </td>
                 <td className="restock-orders-action">
+                  {!isVoid && canUpdate && canEditConfirmed ? (
+                    <Tooltip title="Cancelar el pedido" arrow>
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => onCancel(row)}
+                        aria-label={`Cancelar el pedido del folio ${row.routeFolio}`}
+                      >
+                        <Ban size={16} />
+                      </IconButton>
+                    </Tooltip>
+                  ) : null}
                   {isVoid || !canUpdate ? null : confirmed ? (
                     canEditConfirmed ? (
                       <>

@@ -216,8 +216,10 @@ export interface FolioRow {
   daysToDeliver: number | null;
   deliveryConfirmedAt: string | null;
   deliveryConfirmer: { id: string; name: string } | null;
-  /** Nota que se dejó al confirmar la entrega. */
+  /** Nota que se dejó al confirmar la entrega (o el motivo, si se canceló desde Folios). */
   deliveryNote: string | null;
+  /** Cuándo se canceló el pedido (null si no está cancelado). */
+  cancelledAt: string | null;
   /** Importe de la nota antes de regresos o ajustes al confirmar; null si no cambió. */
   deliveryOriginalTotal: string | number | null;
   /** Ajuste manual del importe al confirmar (puede ser negativo); null si no hubo. */
