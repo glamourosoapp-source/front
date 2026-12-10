@@ -24,8 +24,8 @@ interface FoliosTableProps {
   today: string;
   loading: boolean;
   canUpdate: boolean;
-  /** Deshacer una confirmación es solo de administradores. */
-  canUndo: boolean;
+  /** Corregir o deshacer una entrega ya confirmada es solo de administradores. */
+  canEditConfirmed: boolean;
   onConfirm: (row: FolioRow) => void;
   onUndo: (row: FolioRow) => void;
   emptyText: string;
@@ -71,7 +71,7 @@ export function FoliosTable({
   today,
   loading,
   canUpdate,
-  canUndo,
+  canEditConfirmed,
   onConfirm,
   onUndo,
   emptyText,
@@ -208,18 +208,18 @@ export function FoliosTable({
                 </td>
                 <td className="restock-orders-action">
                   {isVoid || !canUpdate ? null : confirmed ? (
-                    <>
-                      {canUndo ? (
+                    canEditConfirmed ? (
+                      <>
                         <Tooltip title="Deshacer la confirmación" arrow>
                           <IconButton size="small" onClick={() => onUndo(row)} aria-label={`Deshacer la confirmación del folio ${row.routeFolio}`}>
                             <Undo2 size={16} />
                           </IconButton>
                         </Tooltip>
-                      ) : null}
-                      <Button size="small" onClick={() => onConfirm(row)}>
-                        Corregir
-                      </Button>
-                    </>
+                        <Button size="small" onClick={() => onConfirm(row)}>
+                          Corregir
+                        </Button>
+                      </>
+                    ) : null
                   ) : (
                     <Button size="small" variant="contained" onClick={() => onConfirm(row)}>
                       Confirmar entrega
