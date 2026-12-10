@@ -374,7 +374,7 @@ export function FoliosPage() {
         today={data?.today ?? ""}
         loading={loading}
         canUpdate={canUpdate}
-        canUndo={isAdmin}
+        canEditConfirmed={isAdmin}
         onConfirm={setConfirming}
         onUndo={setUndoing}
         emptyText={
