@@ -105,3 +105,51 @@ export function folioTone(
   const scheduled = row.scheduledDeliveryDate ?? "";
   return DATE_ONLY.test(scheduled) && scheduled < today ? "overdue" : "pending";
 }
+
+/** Un renglón del pedido tal como lo ve el modal de Folios (lo entregado y lo regresado). */
+export interface FolioLineInput {
+  /** Cantidad que salió en la nota (lo que había antes de cualquier regreso). */
+  originalQuantity: number;
+  /** Cantidad que el cliente se quedó: de 0 (lo regresó todo) a `originalQuantity`. */
+  deliveredQuantity: number;
+  unitPrice: number;
+  /** El producto lleva bidón retornable: regresarlo también quita el cargo del envase. */
+  carriesContainer?: boolean;
+}
+
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * Importe de la nota después de los regresos, sin ajuste manual: lo entregado a
+ * su precio pactado + envío + bidones de lo que se quedó − descuento. Los
+ * bidones parten de los que traía la nota (`containersBaseline`) y bajan con
+ * los productos que llevan bidón y se regresaron. Lo comparten el modal (para
+ * mostrar el importe en vivo) y el Back (que es quien lo guarda).
+ */
+export function folioComputedTotal(input: {
+  lines: FolioLineInput[];
+  deliveryFee?: number | string | null;
+  discount?: number | string | null;
+  containersBaseline?: number | null;
+  containerUnitPrice: number;
+}): { subtotal: number; containersCount: number; containersFee: number; total: number } {
+  let subtotal = 0;
+  let returnedContainers = 0;
+  for (const line of input.lines) {
+    subtotal += line.deliveredQuantity * line.unitPrice;
+    if (line.carriesContainer) returnedContainers += Math.max(0, line.originalQuantity - line.deliveredQuantity);
+  }
+  const containersCount = Math.max(0, Math.trunc(Number(input.containersBaseline || 0) - returnedContainers));
+  const containersFee = containersCount * input.containerUnitPrice;
+  const total = subtotal + Number(input.deliveryFee || 0) + containersFee - Number(input.discount || 0);
+  return { subtotal: cents(subtotal), containersCount, containersFee: cents(containersFee), total: cents(Math.max(total, 0)) };
+}
+
+/**
+ * El importe capturado a mano difiere del calculado (más de medio centavo): es
+ * un ajuste y pide nota obligatoria.
+ */
+export function folioTotalIsAdjusted(computed: number, typed: number | null | undefined): boolean {
+  if (typed == null || !Number.isFinite(typed)) return false;
+  return Math.abs(cents(typed) - cents(computed)) >= 0.005;
+}

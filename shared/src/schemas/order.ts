@@ -201,6 +201,16 @@ export const confirmDeliverySchema = z
     paymentStatus: folioPaymentStatus.optional(),
     paymentMethod: z.union([z.enum(ORDER_PAYMENT_METHOD_VALUES), z.literal(""), z.null()]).optional(),
     note: z.union([z.string().trim().max(FOLIO_NOTE_MAX_LENGTH), z.null()]).optional(),
+    /**
+     * Lo que el cliente se quedó de cada producto (regresos). Un producto que no
+     * viaja se queda completo; sin `items` no cambia nada de los productos.
+     */
+    items: z
+      .array(z.object({ id: z.string().uuid(), quantity: z.number().min(0).max(1_000_000) }))
+      .max(500)
+      .optional(),
+    /** Importe final capturado a mano; si difiere del calculado es un ajuste y pide nota. */
+    total: z.number().min(0).max(100_000_000).optional(),
   })
   .refine(
     (data) =>

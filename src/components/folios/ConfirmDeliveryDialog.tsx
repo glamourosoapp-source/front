@@ -1,15 +1,32 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from "@mui/material";
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  TextField,
+  Tooltip,
+} from "@mui/material";
+import { Minus, Plus, Undo2, X } from "lucide-react";
 import {
   FOLIO_NOTE_MAX_LENGTH,
   ORDER_PAYMENT_METHODS,
   PAYMENT_STATUS,
   defaultDeliveredOn,
   defaultFolioPayment,
+  folioComputedTotal,
+  folioTotalIsAdjusted,
   knownOrderPaymentMethod,
 } from "@glamouroso/shared";
+import type { FolioLines } from "@glamouroso/shared";
 import { toast } from "sonner";
 import { FilterSegmented } from "@/components/pos-admin/FilterBar";
 import { DayPicker } from "@/components/pos-admin/PeriodPicker";
@@ -41,6 +58,13 @@ interface ConfirmDeliveryDialogProps {
   onConfirmed: (row: FolioRow, options: { next: boolean }) => void;
 }
 
+/** Cantidad sin ceros de más ("3", "1.5"). */
+function qty(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
 function sentLabel(row: FolioRow): string {
   if (!row.printedAt) return "—";
   return new Date(row.printedAt).toLocaleString("es-MX", {
@@ -62,8 +86,14 @@ function sentLabel(row: FolioRow): string {
  * La fecha se elige con el calendario del selector de periodo (`DayPicker`), no
  * con el del navegador: solo deja los días entre que salió el pedido y hoy.
  *
- * Venta a domicilio de una sucursal: ya se cobró en la caja, así que el pago se
- * muestra bloqueado y no viaja (el servidor tampoco lo aceptaría).
+ * Productos: la lista de la nota, para quitar o bajar lo que el cliente
+ * regresó; el importe se recalcula solo. El importe también se puede escribir a
+ * mano (otro motivo: redondeo, descuento acordado…); entonces es un ajuste y la
+ * nota pasa a ser obligatoria. Quitar productos no pide nota.
+ *
+ * Venta a domicilio de una sucursal: ya se cobró en la caja, así que el pago,
+ * los productos y el importe se muestran bloqueados y no viajan (el servidor
+ * tampoco los aceptaría).
  */
 export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, onConfirmed }: ConfirmDeliveryDialogProps) {
   // Al cerrar, el modal conserva el último renglón mientras termina su animación.
@@ -77,6 +107,12 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [lineData, setLineData] = useState<FolioLines | null>(null);
+  const [linesError, setLinesError] = useState("");
+  /** Lo que el cliente se quedó de cada producto, por id de partida. */
+  const [delivered, setDelivered] = useState<Record<string, number>>({});
+  /** Importe escrito a mano; null = el calculado. */
+  const [typedTotal, setTypedTotal] = useState<string | null>(null);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
 
   const rowId = row?.id ?? null;
@@ -102,6 +138,26 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
       setPaymentMethod(payment.paymentMethod);
     }
     setNote(row.deliveryNote ?? "");
+    setLineData(null);
+    setLinesError("");
+    setDelivered({});
+    setTypedTotal(null);
+    let cancelled = false;
+    httpClient
+      .get<FolioLines>(`/orders/${row.id}/folio-lines`)
+      .then((data) => {
+        if (cancelled) return;
+        setLineData(data);
+        setDelivered(Object.fromEntries(data.lines.map((line) => [line.id, line.deliveredQuantity])));
+        // Un importe ya ajustado abre como escrito a mano, para que se vea y se pueda quitar.
+        if (data.adjustment) setTypedTotal(data.total.toFixed(2));
+      })
+      .catch((error) => {
+        if (!cancelled) setLinesError(getApiErrorMessage(error, "No se pudieron cargar los productos"));
+      });
+    return () => {
+      cancelled = true;
+    };
     // Solo al cambiar de renglón: un refresco en vivo no debe pisar lo que se está capturando.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowId]);
@@ -115,7 +171,47 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
         ? "No puede ser anterior al día en que salió"
         : "";
   const methodError = !fromPos && charged && !paymentMethod ? "Indica la forma de pago" : "";
-  const invalid = Boolean(dateError || methodError);
+
+  const lines = useMemo(
+    () =>
+      (lineData?.lines ?? []).map((line) => ({
+        ...line,
+        deliveredQuantity: delivered[line.id] ?? line.deliveredQuantity,
+      })),
+    [lineData, delivered]
+  );
+  const computed = useMemo(
+    () =>
+      lineData
+        ? folioComputedTotal({
+            lines,
+            deliveryFee: lineData.deliveryFee,
+            discount: lineData.discount,
+            containersBaseline: lineData.containersBaseline,
+            containerUnitPrice: lineData.containerUnitPrice,
+          })
+        : null,
+    [lineData, lines]
+  );
+  const linesChanged = Boolean(
+    lineData?.lines.some((line) => Math.abs((delivered[line.id] ?? line.deliveredQuantity) - line.deliveredQuantity) > 0.0001)
+  );
+  const returnedSomething = lines.some((line) => line.deliveredQuantity < line.originalQuantity);
+  const typedValue = typedTotal === null || typedTotal.trim() === "" ? null : Number(typedTotal);
+  const adjusted = Boolean(computed && typedTotal !== null && folioTotalIsAdjusted(computed.total, typedValue));
+  const finalTotal = computed ? (adjusted && typedValue != null ? round2(typedValue) : computed.total) : Number(row?.total ?? 0);
+  const totalError =
+    typedTotal !== null && (typedValue == null || !Number.isFinite(typedValue) || typedValue < 0)
+      ? "Escribe un importe válido"
+      : "";
+  const allReturned = Boolean(lineData && lines.length && !lines.some((line) => line.deliveredQuantity > 0));
+  const linesError2 = allReturned ? "Si el cliente regresó todo, cancela el pedido en lugar de confirmar la entrega." : "";
+  const noteError = adjusted && !note.trim() ? "Escribe por qué cambió el importe" : "";
+  const invalid = Boolean(dateError || methodError || totalError || noteError || linesError2 || (!fromPos && !lineData && !linesError));
+
+  function setLineQuantity(id: string, value: number, max: number) {
+    setDelivered((current) => ({ ...current, [id]: Math.min(max, Math.max(0, round2(value))) }));
+  }
 
   /** Atajos de la fecha: solo los días que caen entre que salió y hoy. */
   const shortcuts = useMemo(() => {
@@ -142,6 +238,14 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
         deliveredOn,
         note: note.trim() || null,
         ...(fromPos ? {} : { paymentStatus, paymentMethod: charged ? paymentMethod : paymentMethod || null }),
+        ...(!fromPos && lineData
+          ? {
+              items: lines.map((line) => ({ id: line.id, quantity: line.deliveredQuantity })),
+              // Solo un importe escrito a mano viaja: si no, el servidor usa el calculado
+              // (y conserva un ajuste que ya hubiera si no se tocó).
+              ...(typedTotal !== null ? { total: adjusted && typedValue != null ? round2(typedValue) : computed!.total } : {}),
+            }
+          : {}),
       });
       toast.success(
         correcting ? `Folio ${row.routeFolio} corregido` : `Entrega del folio ${row.routeFolio} confirmada`
@@ -164,7 +268,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
       open={Boolean(incoming)}
       onClose={saving ? undefined : onClose}
       fullWidth
-      maxWidth="sm"
+      maxWidth="md"
       // El foco trampa de MUI pasa por el papel del diálogo al abrir; al terminar
       // la transición se pone en Confirmar para que Enter confirme sin tocar el ratón.
       TransitionProps={{ onEntered: () => confirmRef.current?.focus() }}
@@ -185,8 +289,8 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                 <dd>{orderCreatorLabel(row)}</dd>
               </div>
               <div>
-                <dt>Importe</dt>
-                <dd>{formatMoney(row.total)}</dd>
+                <dt>Importe de la nota</dt>
+                <dd>{formatMoney(lineData?.originalTotal ?? row.deliveryOriginalTotal ?? row.total)}</dd>
               </div>
               <div>
                 <dt>Pedido</dt>
@@ -203,6 +307,149 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
             </dl>
 
             <div className="folio-confirm-fields">
+              <div className="folio-confirm-field">
+                <span className="folio-confirm-label">
+                  Productos{fromPos ? "" : " · quita o baja lo que el cliente regresó"}
+                </span>
+                {linesError ? (
+                  <Alert severity="warning">{linesError}. Puedes confirmar la entrega sin cambiar productos.</Alert>
+                ) : !lineData ? (
+                  <div className="folio-lines-loading">
+                    <CircularProgress size={18} /> Cargando productos…
+                  </div>
+                ) : (
+                  <table className="folio-lines">
+                    <thead>
+                      <tr>
+                        <th>Producto</th>
+                        <th className="is-num">Precio</th>
+                        <th className="is-center">Entregado</th>
+                        <th className="is-num">Importe</th>
+                        {fromPos ? null : <th aria-label="Quitar" />}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lines.map((line) => {
+                        const removed = line.deliveredQuantity <= 0;
+                        const returned = round2(line.originalQuantity - line.deliveredQuantity);
+                        return (
+                          <tr key={line.id} className={removed ? "is-removed" : returned > 0 ? "is-partial" : undefined}>
+                            <td>
+                              <span className="folio-lines-name">{line.productName}</span>
+                              {returned > 0 ? (
+                                <small className="folio-lines-returned">
+                                  {removed ? "Regresado" : `Regresó ${qty(returned)} de ${qty(line.originalQuantity)}`}
+                                </small>
+                              ) : null}
+                            </td>
+                            <td className="is-num">{formatMoney(line.unitPrice)}</td>
+                            <td className="is-center">
+                              {fromPos ? (
+                                `${qty(line.deliveredQuantity)} ${line.unit}`
+                              ) : (
+                                <div className="folio-lines-stepper">
+                                  <IconButton
+                                    size="small"
+                                    aria-label={`Uno menos de ${line.productName}`}
+                                    disabled={line.deliveredQuantity <= 0}
+                                    onClick={() => setLineQuantity(line.id, Math.ceil(line.deliveredQuantity) - 1, line.originalQuantity)}
+                                  >
+                                    <Minus size={14} />
+                                  </IconButton>
+                                  <span>
+                                    {qty(line.deliveredQuantity)}
+                                    <small> / {qty(line.originalQuantity)}</small>
+                                  </span>
+                                  <IconButton
+                                    size="small"
+                                    aria-label={`Uno más de ${line.productName}`}
+                                    disabled={line.deliveredQuantity >= line.originalQuantity}
+                                    onClick={() => setLineQuantity(line.id, Math.floor(line.deliveredQuantity) + 1, line.originalQuantity)}
+                                  >
+                                    <Plus size={14} />
+                                  </IconButton>
+                                </div>
+                              )}
+                            </td>
+                            <td className="is-num">{formatMoney(line.deliveredQuantity * line.unitPrice)}</td>
+                            {fromPos ? null : (
+                              <td className="is-center">
+                                {removed || returned > 0 ? (
+                                  <Tooltip title="Reponer lo que salió">
+                                    <IconButton
+                                      size="small"
+                                      aria-label={`Reponer ${line.productName}`}
+                                      onClick={() => setLineQuantity(line.id, line.originalQuantity, line.originalQuantity)}
+                                    >
+                                      <Undo2 size={15} />
+                                    </IconButton>
+                                  </Tooltip>
+                                ) : (
+                                  <Tooltip title="Lo regresó: quitar">
+                                    <IconButton
+                                      size="small"
+                                      aria-label={`Quitar ${line.productName}`}
+                                      onClick={() => setLineQuantity(line.id, 0, line.originalQuantity)}
+                                    >
+                                      <X size={15} />
+                                    </IconButton>
+                                  </Tooltip>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+                {lineData && computed ? (
+                  <small className="folio-lines-summary">
+                    Productos {formatMoney(computed.subtotal)}
+                    {lineData.deliveryFee ? ` · Envío ${formatMoney(lineData.deliveryFee)}` : ""}
+                    {computed.containersFee ? ` · Bidones (${computed.containersCount}) ${formatMoney(computed.containersFee)}` : ""}
+                    {lineData.discount ? ` · Descuento −${formatMoney(lineData.discount)}` : ""}
+                    {" = "}
+                    <strong>{formatMoney(computed.total)}</strong>
+                  </small>
+                ) : null}
+                {linesError2 ? <small className="folio-confirm-error">{linesError2}</small> : null}
+              </div>
+
+              {!fromPos && lineData && computed ? (
+                <div className="folio-confirm-total">
+                  <TextField
+                    label="Importe a cobrar"
+                    type="number"
+                    value={typedTotal ?? computed.total.toFixed(2)}
+                    onChange={(event) => setTypedTotal(event.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ min: 0, step: "0.01", inputMode: "decimal" }}
+                    InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }}
+                    error={Boolean(totalError)}
+                    helperText={
+                      totalError ||
+                      (adjusted
+                        ? `Ajustado a mano: ${typedValue! > computed.total ? "+" : "−"}${formatMoney(Math.abs(round2(typedValue! - computed.total)))} sobre el calculado. La nota es obligatoria.`
+                        : linesChanged || returnedSomething
+                          ? "Recalculado con lo que el cliente se quedó. Edítalo solo si cambió por otro motivo."
+                          : "Edítalo solo si el importe cambió por otro motivo (pide nota).")
+                    }
+                    sx={{ maxWidth: 260 }}
+                  />
+                  {typedTotal !== null ? (
+                    <Button size="small" onClick={() => setTypedTotal(null)}>
+                      Usar el calculado
+                    </Button>
+                  ) : null}
+                  {finalTotal !== Number(lineData.originalTotal) ? (
+                    <span className="folio-confirm-total-diff">
+                      Antes {formatMoney(lineData.originalTotal)} → <strong>{formatMoney(finalTotal)}</strong>
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div className="folio-confirm-field">
                 <span className="folio-confirm-label">Fecha de entrega</span>
                 <div className="folio-confirm-date">
@@ -267,14 +514,17 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
               )}
 
               <TextField
-                label="Nota (opcional)"
+                label={adjusted ? "Nota (obligatoria: por qué cambió el importe)" : "Nota (opcional)"}
+                required={adjusted}
+                error={Boolean(noteError)}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Ej. la recibió la vecina, pagará el viernes…"
                 InputLabelProps={{ shrink: true }}
                 inputProps={{ maxLength: FOLIO_NOTE_MAX_LENGTH }}
                 helperText={
-                  note.length > FOLIO_NOTE_MAX_LENGTH - 100 ? `${note.length} / ${FOLIO_NOTE_MAX_LENGTH}` : undefined
+                  noteError ||
+                  (note.length > FOLIO_NOTE_MAX_LENGTH - 100 ? `${note.length} / ${FOLIO_NOTE_MAX_LENGTH}` : undefined)
                 }
                 multiline
                 minRows={2}

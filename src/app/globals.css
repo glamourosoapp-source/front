@@ -6421,6 +6421,128 @@ textarea.input {
   font-weight: 600;
 }
 
+/* Productos del folio en el modal: quitar o bajar lo que el cliente regresó. */
+.folio-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.folio-lines th {
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.folio-lines td {
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--glam-navy);
+  vertical-align: middle;
+}
+
+.folio-lines .is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.folio-lines .is-center {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.folio-lines-name {
+  display: block;
+  font-weight: 600;
+}
+
+.folio-lines-returned {
+  display: block;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.folio-lines tr.is-partial td {
+  background: #fffbeb;
+}
+
+.folio-lines tr.is-removed td {
+  background: #fef2f2;
+}
+
+.folio-lines tr.is-removed .folio-lines-name,
+.folio-lines tr.is-removed td.is-num {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.folio-lines tr.is-removed .folio-lines-returned {
+  color: #c62828;
+}
+
+.folio-lines-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.folio-lines-stepper > span {
+  min-width: 52px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.folio-lines-stepper small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.folio-lines-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.folio-lines-summary {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.folio-lines-summary strong {
+  color: var(--glam-navy);
+}
+
+.folio-confirm-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.folio-confirm-total-diff {
+  align-self: center;
+  color: var(--glam-navy);
+  font-size: 13.5px;
+}
+
+.folios-table td small.folios-total-before {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-decoration: line-through;
+}
+
 /* Nota de la entrega bajo la fecha: un renglón, completa al pasar el cursor. */
 .folios-table td small.folios-note {
   display: flex;
