@@ -112,7 +112,7 @@ export function folioTone(
 export interface FolioLineInput {
   /** Cantidad que salió en la nota (lo que había antes de cualquier regreso). */
   originalQuantity: number;
-  /** Cantidad que el cliente se quedó: de 0 (lo regresó todo) a `originalQuantity`. */
+  /** Cantidad que el cliente se quedó: 0 si lo regresó todo; puede pasar de `originalQuantity` si se le entregó de más. */
   deliveredQuantity: number;
   unitPrice: number;
   /** El producto lleva bidón retornable: regresarlo también quita el cargo del envase. */
@@ -152,7 +152,8 @@ export function folioComputedTotal(input: {
   let returnedContainers = 0;
   for (const line of input.lines) {
     subtotal += line.deliveredQuantity * line.unitPrice;
-    if (line.carriesContainer) returnedContainers += Math.max(0, line.originalQuantity - line.deliveredQuantity);
+    // Regresado resta bidones; entregado de más los suma.
+    if (line.carriesContainer) returnedContainers += line.originalQuantity - line.deliveredQuantity;
   }
   const containersAvailable = Math.max(0, Math.trunc(Number(input.containersBaseline || 0) - returnedContainers));
   const containersExchanged = Math.min(

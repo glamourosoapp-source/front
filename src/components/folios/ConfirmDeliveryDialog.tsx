@@ -203,7 +203,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   const linesChanged = Boolean(
     lineData?.lines.some((line) => Math.abs((delivered[line.id] ?? line.deliveredQuantity) - line.deliveredQuantity) > 0.0001)
   );
-  const returnedSomething = lines.some((line) => line.deliveredQuantity < line.originalQuantity);
+  const returnedSomething = lines.some((line) => Math.abs(line.deliveredQuantity - line.originalQuantity) > 0.0001);
   const typedValue = typedTotal === null || typedTotal.trim() === "" ? null : Number(typedTotal);
   const adjusted = Boolean(computed && typedTotal !== null && folioTotalIsAdjusted(computed.total, typedValue));
   const finalTotal = computed ? (adjusted && typedValue != null ? round2(typedValue) : computed.total) : Number(row?.total ?? 0);
@@ -230,8 +230,9 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
     [paymentLocked]
   );
 
-  function setLineQuantity(id: string, value: number, max: number) {
-    setDelivered((current) => ({ ...current, [id]: Math.min(max, Math.max(0, round2(value))) }));
+  /** Se puede regresar hasta 0 o entregar de más; sin tope arriba más que el sentido común. */
+  function setLineQuantity(id: string, value: number) {
+    setDelivered((current) => ({ ...current, [id]: Math.min(100_000, Math.max(0, round2(value))) }));
   }
 
   /** Atajos de la fecha: solo los días que caen entre que salió y hoy. */
@@ -331,7 +332,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
             <div className="folio-confirm-fields">
               <div className="folio-confirm-field">
                 <span className="folio-confirm-label">
-                  Productos · quita o baja lo que el cliente regresó
+                  Productos · suma o resta lo que cambió en la entrega
                 </span>
                 {linesError ? (
                   <Alert severity="warning">{linesError}. Puedes confirmar la entrega sin cambiar productos.</Alert>
@@ -354,13 +355,21 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                       {lines.map((line) => {
                         const removed = line.deliveredQuantity <= 0;
                         const returned = round2(line.originalQuantity - line.deliveredQuantity);
+                        const extra = -returned;
                         return (
-                          <tr key={line.id} className={removed ? "is-removed" : returned > 0 ? "is-partial" : undefined}>
+                          <tr
+                            key={line.id}
+                            className={removed ? "is-removed" : returned > 0 ? "is-partial" : extra > 0 ? "is-extra" : undefined}
+                          >
                             <td>
                               <span className="folio-lines-name">{line.productName}</span>
                               {returned > 0 ? (
                                 <small className="folio-lines-returned">
                                   {removed ? "Regresado" : `Regresó ${qty(returned)} de ${qty(line.originalQuantity)}`}
+                                </small>
+                              ) : extra > 0 ? (
+                                <small className="folio-lines-extra">
+                                  Entregó {qty(extra)} de más (salieron {qty(line.originalQuantity)})
                                 </small>
                               ) : null}
                             </td>
@@ -372,7 +381,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                                     size="small"
                                     aria-label={`Uno menos de ${line.productName}`}
                                     disabled={line.deliveredQuantity <= 0}
-                                    onClick={() => setLineQuantity(line.id, Math.ceil(line.deliveredQuantity) - 1, line.originalQuantity)}
+                                    onClick={() => setLineQuantity(line.id, Math.ceil(line.deliveredQuantity) - 1)}
                                   >
                                     <Minus size={14} />
                                   </IconButton>
@@ -383,8 +392,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                                   <IconButton
                                     size="small"
                                     aria-label={`Uno más de ${line.productName}`}
-                                    disabled={line.deliveredQuantity >= line.originalQuantity}
-                                    onClick={() => setLineQuantity(line.id, Math.floor(line.deliveredQuantity) + 1, line.originalQuantity)}
+                                    onClick={() => setLineQuantity(line.id, Math.floor(line.deliveredQuantity) + 1)}
                                   >
                                     <Plus size={14} />
                                   </IconButton>
@@ -394,12 +402,12 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                             <td className="is-num">{formatMoney(line.deliveredQuantity * line.unitPrice)}</td>
                             {(
                               <td className="is-center">
-                                {removed || returned > 0 ? (
-                                  <Tooltip title="Reponer lo que salió">
+                                {returned !== 0 ? (
+                                  <Tooltip title="Volver a lo que salió">
                                     <IconButton
                                       size="small"
                                       aria-label={`Reponer ${line.productName}`}
-                                      onClick={() => setLineQuantity(line.id, line.originalQuantity, line.originalQuantity)}
+                                      onClick={() => setLineQuantity(line.id, line.originalQuantity)}
                                     >
                                       <Undo2 size={15} />
                                     </IconButton>
@@ -409,7 +417,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                                     <IconButton
                                       size="small"
                                       aria-label={`Quitar ${line.productName}`}
-                                      onClick={() => setLineQuantity(line.id, 0, line.originalQuantity)}
+                                      onClick={() => setLineQuantity(line.id, 0)}
                                     >
                                       <X size={15} />
                                     </IconButton>
