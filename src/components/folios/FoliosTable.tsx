@@ -148,6 +148,14 @@ export function FoliosTable({
                 </td>
                 <td className="is-num restock-orders-total">
                   <strong>{formatMoney(row.total)}</strong>
+                  {row.deliveryOriginalTotal != null && Number(row.deliveryOriginalTotal) !== Number(row.total) ? (
+                    <small
+                      className="folios-total-before"
+                      title={Number(row.deliveryAdjustment || 0) ? "Importe ajustado a mano al confirmar" : "Regresaron productos al entregar"}
+                    >
+                      antes {formatMoney(row.deliveryOriginalTotal)}
+                    </small>
+                  ) : null}
                 </td>
                 <td>
                   <Chip

@@ -218,10 +218,43 @@ export interface FolioRow {
   deliveryConfirmer: { id: string; name: string } | null;
   /** Nota que se dejó al confirmar la entrega. */
   deliveryNote: string | null;
+  /** Importe de la nota antes de regresos o ajustes al confirmar; null si no cambió. */
+  deliveryOriginalTotal: string | number | null;
+  /** Ajuste manual del importe al confirmar (puede ser negativo); null si no hubo. */
+  deliveryAdjustment: string | number | null;
   posSaleId: string | null;
   posSale: { branch?: { id: string; code: string; name: string } | null } | null;
   customer: { id: string; name: string } | null;
   creator: { id: string; name: string; team?: { id: string; name: string } | null } | null;
+}
+
+/**
+ * Un producto de la nota en el modal de Folios: lo que salió y lo que el cliente se
+ * quedó. `id` es el de la partida (o el que tenía si se regresó completa).
+ */
+export interface FolioLine {
+  id: string;
+  productId: string | null;
+  productName: string;
+  unit: string;
+  unitPrice: number;
+  originalQuantity: number;
+  deliveredQuantity: number;
+  carriesContainer: boolean;
+}
+
+/** Respuesta de GET /orders/:id/folio-lines: productos y cargos para recalcular el importe. */
+export interface FolioLines {
+  lines: FolioLine[];
+  deliveryFee: number;
+  discount: number;
+  /** Bidones que traía la nota antes de cualquier regreso. */
+  containersBaseline: number;
+  containerUnitPrice: number;
+  /** Ajuste manual vigente (0 si no hay). */
+  adjustment: number;
+  total: number;
+  originalTotal: number;
 }
 
 /** Respuesta de GET /orders/folios: la página más lo que falta por cerrar. */
