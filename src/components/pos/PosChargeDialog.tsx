@@ -152,6 +152,7 @@ export function PosChargeDialog({
                   value={tendered}
                   onChange={(event) => setTendered(event.target.value)}
                   inputMode="decimal"
+                  autoComplete="off"
                   autoFocus
                   onFocus={(event) => event.currentTarget.select()}
                 />
