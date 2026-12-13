@@ -25,9 +25,10 @@ export const FOLIOS_EXPORT_HEADERS = [
   "Asesor",
   "Productos",
   "Envío",
+  "Bidones en pedido",
   "Bidones cobrados",
   "Importe bidones",
-  "A cambio",
+  "Bidones a cambio",
   "Descuento",
   "Ajuste",
   "Cantidad",
@@ -38,11 +39,11 @@ export const FOLIOS_EXPORT_HEADERS = [
   "Nota",
 ] as const;
 
-const DATE_COLUMNS = [1, 2, 15];
-const MONEY_COLUMNS = [5, 6, 8, 10, 11, 12];
-const NUMBER_COLUMNS = [0, 7, 9, 16];
+const DATE_COLUMNS = [1, 2, 16];
+const MONEY_COLUMNS = [5, 6, 9, 11, 12, 13];
+const NUMBER_COLUMNS = [0, 7, 8, 10, 17];
 /** Columnas que se suman en el renglón Total (dinero y conteos de bidones). */
-const SUM_COLUMNS = [5, 6, 7, 8, 9, 10, 11, 12];
+const SUM_COLUMNS = [5, 6, 7, 8, 9, 10, 11, 12, 13];
 const FIRST_SUM_COLUMN = 5;
 
 /** Monto del desglose; null si el servidor todavía no lo manda. */
@@ -73,6 +74,8 @@ export function folioToExportRow(row: FolioRow, timeZone: string): Array<string 
     orderCreatorLabel(row),
     money(row.subtotal),
     money(row.deliveryFee),
+    // Los que llevó la entrega: cobrados + a cambio.
+    row.containersCount != null ? row.containersCount + Number(row.deliveryContainersExchanged || 0) : null,
     row.containersCount ?? null,
     money(row.containersFee),
     Number(row.deliveryContainersExchanged || 0),
@@ -105,6 +108,7 @@ export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
     { width: 22 },
     { width: 13 },
     { width: 11 },
+    { width: 10 },
     { width: 10 },
     { width: 12 },
     { width: 10 },

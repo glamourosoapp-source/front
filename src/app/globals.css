@@ -6649,6 +6649,10 @@ textarea.input {
   font-size: 11.5px;
 }
 
+.folios-table th.folios-th-stack {
+  line-height: 1.25;
+}
+
 .folios-breakdown-empty {
   color: var(--muted);
 }

@@ -106,8 +106,21 @@ export function FoliosTable({
             <th>Cliente</th>
             <th>Asesor</th>
             <th className="is-num">Productos</th>
-            <th className="is-num">Bidones</th>
-            <th className="is-num">A cambio</th>
+            <th className="is-num folios-th-stack">
+              Bidones
+              <br />
+              en pedido
+            </th>
+            <th className="is-num folios-th-stack">
+              Bidones
+              <br />
+              cobrados
+            </th>
+            <th className="is-num folios-th-stack">
+              Bidones
+              <br />
+              a cambio
+            </th>
             <th className="is-num">Total</th>
             <th>Pago</th>
             <th>Entrega</th>
@@ -121,6 +134,10 @@ export function FoliosTable({
             const isVoid = tone === "void";
             const team = orderTeamLabel(row);
             const outDays = civilDaysBetween(row.sentOn, today);
+            // Bidones que llevó la entrega = los que se cobraron + los que dio a cambio.
+            const containersCharged = Number(row.containersCount || 0);
+            const containersExchanged = Number(row.deliveryContainersExchanged || 0);
+            const containersInOrder = row.containersCount != null ? containersCharged + containersExchanged : null;
             return (
               <tr key={row.id} className={TONE_CLASS[tone]}>
                 <td className="restock-orders-folio folios-folio">
@@ -158,20 +175,25 @@ export function FoliosTable({
                   {Number(row.discount || 0) ? <small>− desc. {formatMoney(row.discount as number | string)}</small> : null}
                 </td>
                 <td className="is-num folios-breakdown">
-                  {Number(row.containersFee || 0) ? (
+                  {containersInOrder != null ? (
+                    containersInOrder || <span className="folios-breakdown-empty">—</span>
+                  ) : (
+                    <span className="folios-breakdown-empty">—</span>
+                  )}
+                </td>
+                <td className="is-num folios-breakdown">
+                  {containersCharged ? (
                     <>
-                      {formatMoney(row.containersFee as number | string)}
-                      <small>
-                        {row.containersCount} {Number(row.containersCount) === 1 ? "cobrado" : "cobrados"}
-                      </small>
+                      {containersCharged}
+                      <small>{formatMoney(row.containersFee as number | string)}</small>
                     </>
                   ) : (
                     <span className="folios-breakdown-empty">—</span>
                   )}
                 </td>
                 <td className="is-num folios-breakdown">
-                  {Number(row.deliveryContainersExchanged || 0) > 0 ? (
-                    <span title="Vacíos que el cliente entregó a cambio">{row.deliveryContainersExchanged}</span>
+                  {containersExchanged ? (
+                    <span title="Vacíos que el cliente entregó a cambio">{containersExchanged}</span>
                   ) : (
                     <span className="folios-breakdown-empty">—</span>
                   )}
