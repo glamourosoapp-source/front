@@ -45,12 +45,13 @@ describe("exportación de Folios a Excel", () => {
     expect(cells[4]).toBe("Max");
     // Sin desglose del servidor: las columnas quedan vacías, no en cero.
     expect(cells[5]).toBeNull();
-    expect(cells[12]).toBe(620);
-    expect(cells[13]).toBe("Por confirmar");
-    expect(cells[14]).toBe("");
-    expect(cells[15]).toBeNull();
+    expect(cells[7]).toBeNull();
+    expect(cells[13]).toBe(620);
+    expect(cells[14]).toBe("Por confirmar");
+    expect(cells[15]).toBe("");
     expect(cells[16]).toBeNull();
-    expect(cells[17]).toBe("");
+    expect(cells[17]).toBeNull();
+    expect(cells[18]).toBe("");
   });
 
   test("confirmado: estatus de pago, forma de pago, fecha real y días en entregar", () => {
@@ -66,29 +67,30 @@ describe("exportación de Folios a Excel", () => {
       }),
       TZ
     );
-    expect(cells[13]).toBe("Pagado");
-    expect(cells[14]).toBe("Transferencia");
-    expect(day(cells[15])).toBe("2026-12-06");
-    expect(cells[16]).toBe(2);
-    expect(cells[17]).toBe("La recibió la vecina");
+    expect(cells[14]).toBe("Pagado");
+    expect(cells[15]).toBe("Transferencia");
+    expect(day(cells[16])).toBe("2026-12-06");
+    expect(cells[17]).toBe(2);
+    expect(cells[18]).toBe("La recibió la vecina");
   });
 
   test("desglose: productos + envío + bidones − descuento + ajuste = cantidad", () => {
+    // Llevó 3 bidones: dio 1 vacío a cambio y se le cobraron 2.
     const cells = folioToExportRow(
       row({
-        total: "560.00",
+        total: "585.00",
         subtotal: "540.00",
         deliveryFee: "30.00",
-        containersCount: 1,
-        containersFee: "25.00",
+        containersCount: 2,
+        containersFee: "50.00",
         deliveryContainersExchanged: 1,
         discount: "20.00",
         deliveryAdjustment: "-15.00",
       }),
       TZ
     );
-    expect(cells.slice(5, 13)).toEqual([540, 30, 1, 25, 1, 20, -15, 560]);
-    const [productos, envio, , bidones, , descuento, ajuste, cantidad] = cells.slice(5, 13) as number[];
+    expect(cells.slice(5, 14)).toEqual([540, 30, 3, 2, 50, 1, 20, -15, 585]);
+    const [productos, envio, , , bidones, , descuento, ajuste, cantidad] = cells.slice(5, 14) as number[];
     expect(productos + envio + bidones - descuento + ajuste).toBe(cantidad);
   });
 
