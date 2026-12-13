@@ -426,6 +426,7 @@ export function FoliosPage() {
         row={confirming}
         today={data?.today ?? ""}
         hasNext={Boolean(confirming && nextPending(confirming))}
+        canAdjustTotal={isAdmin}
         onClose={() => setConfirming(null)}
         onConfirmed={(row, { next }) => {
           setConfirming(next ? nextPending(row) : null);
