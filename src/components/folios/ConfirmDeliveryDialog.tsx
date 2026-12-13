@@ -538,15 +538,40 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                   </table>
                 )}
                 {lineData && computed ? (
-                  <small className="folio-lines-summary">
-                    Productos {formatMoney(computed.subtotal)}
-                    {lineData.deliveryFee ? ` · Envío ${formatMoney(lineData.deliveryFee)}` : ""}
-                    {computed.containersFee ? ` · Bidones cobrados (${computed.containersCount}) ${formatMoney(computed.containersFee)}` : ""}
-                    {computed.containersExchanged ? ` · ${computed.containersExchanged} a cambio` : ""}
-                    {lineData.discount ? ` · Descuento −${formatMoney(lineData.discount)}` : ""}
-                    {" = "}
-                    <strong>{formatMoney(computed.total)}</strong>
-                  </small>
+                  <dl className="folio-lines-summary">
+                    <div>
+                      <dt>Productos</dt>
+                      <dd>{formatMoney(computed.subtotal)}</dd>
+                    </div>
+                    {lineData.deliveryFee ? (
+                      <div>
+                        <dt>Envío</dt>
+                        <dd>{formatMoney(lineData.deliveryFee)}</dd>
+                      </div>
+                    ) : null}
+                    {computed.containersFee ? (
+                      <div>
+                        <dt>Bidones cobrados ({computed.containersCount})</dt>
+                        <dd>{formatMoney(computed.containersFee)}</dd>
+                      </div>
+                    ) : null}
+                    {computed.containersExchanged ? (
+                      <div>
+                        <dt>Bidones a cambio</dt>
+                        <dd>{computed.containersExchanged}</dd>
+                      </div>
+                    ) : null}
+                    {lineData.discount ? (
+                      <div>
+                        <dt>Descuento</dt>
+                        <dd>−{formatMoney(lineData.discount)}</dd>
+                      </div>
+                    ) : null}
+                    <div className="is-total">
+                      <dt>Total</dt>
+                      <dd>{formatMoney(computed.total)}</dd>
+                    </div>
+                  </dl>
                 ) : null}
                 {linesError2 ? <small className="folio-confirm-error">{linesError2}</small> : null}
               </div>
