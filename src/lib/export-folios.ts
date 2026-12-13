@@ -13,7 +13,9 @@ import type { FolioRow } from "@/types";
 
 /**
  * Las columnas de la hoja "FOLIOS DE RUTAS" que esta pantalla reemplaza, más
- * "Salió": los días en entregar se cuentan desde ese día, no desde el pedido.
+ * "Salió" (los días en entregar se cuentan desde ese día, no desde el pedido) y
+ * el desglose de "Cantidad": Productos + Envío + Importe bidones − Descuento +
+ * Ajuste = Cantidad.
  */
 export const FOLIOS_EXPORT_HEADERS = [
   "Folio",
@@ -21,6 +23,13 @@ export const FOLIOS_EXPORT_HEADERS = [
   "Salió",
   "Cliente",
   "Asesor",
+  "Productos",
+  "Envío",
+  "Bidones cobrados",
+  "Importe bidones",
+  "A cambio",
+  "Descuento",
+  "Ajuste",
   "Cantidad",
   "Estatus",
   "Forma de pago",
@@ -29,9 +38,18 @@ export const FOLIOS_EXPORT_HEADERS = [
   "Nota",
 ] as const;
 
-const DATE_COLUMNS = [1, 2, 8];
-const MONEY_COLUMN = 5;
-const NUMBER_COLUMNS = [0, 9];
+const DATE_COLUMNS = [1, 2, 15];
+const MONEY_COLUMNS = [5, 6, 8, 10, 11, 12];
+const NUMBER_COLUMNS = [0, 7, 9, 16];
+/** Columnas que se suman en el renglón Total (dinero y conteos de bidones). */
+const SUM_COLUMNS = [5, 6, 7, 8, 9, 10, 11, 12];
+const FIRST_SUM_COLUMN = 5;
+
+/** Monto del desglose; null si el servidor todavía no lo manda. */
+function money(value: string | number | null | undefined): number | null {
+  if (value === undefined) return null;
+  return Number(value || 0);
+}
 
 /** "YYYY-MM-DD" → fecha de Excel del mismo día civil (exceljs escribe en UTC). */
 function excelDate(value: string | null | undefined): Date | null {
@@ -53,6 +71,13 @@ export function folioToExportRow(row: FolioRow, timeZone: string): Array<string 
     excelDate(row.sentOn),
     row.customer?.name ?? "",
     orderCreatorLabel(row),
+    money(row.subtotal),
+    money(row.deliveryFee),
+    row.containersCount ?? null,
+    money(row.containersFee),
+    Number(row.deliveryContainersExchanged || 0),
+    money(row.discount),
+    Number(row.deliveryAdjustment || 0),
     Number(row.total || 0),
     folioExportStatus(row),
     // Sin confirmar, la forma de pago del pedido todavía es una suposición.
@@ -78,6 +103,13 @@ export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
     { width: 13 },
     { width: 34 },
     { width: 22 },
+    { width: 13 },
+    { width: 11 },
+    { width: 10 },
+    { width: 12 },
+    { width: 10 },
+    { width: 12 },
+    { width: 11 },
     { width: 13 },
     { width: 15 },
     { width: 16 },
@@ -117,10 +149,11 @@ export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(BRAND.navy) } };
     cell.alignment = {
       vertical: "middle",
-      horizontal: index === MONEY_COLUMN || NUMBER_COLUMNS.includes(index) ? "right" : "left",
+      horizontal: MONEY_COLUMNS.includes(index) || NUMBER_COLUMNS.includes(index) ? "right" : "left",
+      wrapText: true,
     };
   });
-  headerRow.height = 20;
+  headerRow.height = 30;
 
   rows.forEach((item, index) => {
     const row = sheet.getRow(7 + index);
@@ -136,7 +169,7 @@ export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
         cell.numFmt = "dd/mm/yyyy";
         cell.alignment = { horizontal: "left" };
       }
-      if (colIndex === MONEY_COLUMN) {
+      if (MONEY_COLUMNS.includes(colIndex)) {
         cell.numFmt = '"$"#,##0.00';
         cell.alignment = { horizontal: "right" };
       }
@@ -144,14 +177,19 @@ export async function exportFoliosToXlsx(rows: FolioRow[], scopeLabel: string) {
     });
   });
 
-  // Total de lo exportado, bajo "Cantidad".
+  // Totales de lo exportado, bajo cada columna del desglose y de "Cantidad".
   const totalRow = sheet.getRow(7 + rows.length);
-  const label = totalRow.getCell(MONEY_COLUMN);
+  const label = totalRow.getCell(FIRST_SUM_COLUMN);
   label.value = "Total";
-  const sum = totalRow.getCell(MONEY_COLUMN + 1);
-  sum.value = Number(rows.reduce((acc, item) => acc + Number(item.total || 0), 0).toFixed(2));
-  sum.numFmt = '"$"#,##0.00';
-  [label, sum].forEach((cell) => {
+  const exported = rows.map((item) => folioToExportRow(item, timeZone));
+  const sums = SUM_COLUMNS.map((colIndex) => {
+    const cell = totalRow.getCell(colIndex + 1);
+    const total = exported.reduce((acc, cells) => acc + Number(cells[colIndex] ?? 0), 0);
+    cell.value = Number(total.toFixed(2));
+    if (MONEY_COLUMNS.includes(colIndex)) cell.numFmt = '"$"#,##0.00';
+    return cell;
+  });
+  [label, ...sums].forEach((cell) => {
     cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: argb(BRAND.navy) } };
     cell.alignment = { horizontal: "right" };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(BRAND.yellow) } };
