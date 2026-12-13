@@ -57,6 +57,11 @@ interface ConfirmDeliveryDialogProps {
   onClose: () => void;
   /** `next`: el usuario pidió seguir con el siguiente renglón. */
   onConfirmed: (row: FolioRow, options: { next: boolean }) => void;
+  /**
+   * Escribir el importe a mano es de administradores; los demás solo rebajan
+   * productos o bidones y el importe se calcula solo (el servidor lo exige igual).
+   */
+  canAdjustTotal: boolean;
 }
 
 /** Cantidad sin ceros de más ("3", "1.5"). */
@@ -98,7 +103,14 @@ function sentLabel(row: FolioRow): string {
  * Venta a domicilio de una sucursal: ya se cobró en la caja, así que el pago se
  * muestra bloqueado y no viaja; productos, bidones e importe sí se corrigen.
  */
-export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, onConfirmed }: ConfirmDeliveryDialogProps) {
+export function ConfirmDeliveryDialog({
+  row: incoming,
+  today,
+  hasNext,
+  onClose,
+  onConfirmed,
+  canAdjustTotal,
+}: ConfirmDeliveryDialogProps) {
   // Al cerrar, el modal conserva el último renglón mientras termina su animación.
   const [remembered, setRemembered] = useState<FolioRow | null>(incoming);
   useEffect(() => {
@@ -582,6 +594,7 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                     label="Importe a cobrar"
                     type="number"
                     value={typedTotal ?? computed.total.toFixed(2)}
+                    disabled={!canAdjustTotal}
                     onChange={(event) => setTypedTotal(event.target.value)}
                     onBlur={() => {
                       // Al salir del campo, el descuento de bidones pasa al renglón "Bidones a cambio".
@@ -595,14 +608,16 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                     InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }}
                     error={Boolean(totalError)}
                     helperText={
-                      totalError ||
-                      (typedExchange
-                        ? `Cuenta como ${typedExchange} ${typedExchange === 1 ? "bidón" : "bidones"} a cambio (no es ajuste).`
-                        : adjusted
-                        ? `Ajustado a mano: ${typedValue! > computed.total ? "+" : "−"}${formatMoney(Math.abs(round2(typedValue! - computed.total)))} sobre el calculado. La nota es obligatoria.`
-                        : linesChanged || returnedSomething || computed.containersExchanged > 0
-                          ? "Recalculado con lo que el cliente se quedó. Edítalo solo si cambió por otro motivo."
-                          : "Edítalo solo si el importe cambió por otro motivo (pide nota).")
+                      !canAdjustTotal
+                        ? "Se calcula con lo entregado: rebaja arriba los productos o bidones que no se quedaron. Solo un administrador cambia el importe a mano."
+                        : totalError ||
+                          (typedExchange
+                            ? `Cuenta como ${typedExchange} ${typedExchange === 1 ? "bidón" : "bidones"} a cambio (no es ajuste).`
+                            : adjusted
+                              ? `Ajustado a mano: ${typedValue! > computed.total ? "+" : "−"}${formatMoney(Math.abs(round2(typedValue! - computed.total)))} sobre el calculado. La nota es obligatoria.`
+                              : linesChanged || returnedSomething || computed.containersExchanged > 0
+                                ? "Recalculado con lo que el cliente se quedó. Edítalo solo si cambió por otro motivo."
+                                : "Edítalo solo si el importe cambió por otro motivo (pide nota).")
                     }
                     sx={{ maxWidth: 260 }}
                   />
