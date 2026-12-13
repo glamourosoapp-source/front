@@ -105,7 +105,10 @@ export function FoliosTable({
             <th>Fechas</th>
             <th>Cliente</th>
             <th>Asesor</th>
-            <th className="is-num">Importe</th>
+            <th className="is-num">Productos</th>
+            <th className="is-num">Bidones</th>
+            <th className="is-num">A cambio</th>
+            <th className="is-num">Total</th>
             <th>Pago</th>
             <th>Entrega</th>
             <th className="restock-orders-action" aria-label="Acciones" />
@@ -149,6 +152,30 @@ export function FoliosTable({
                   {orderCreatorLabel(row)}
                   {team !== "—" ? <small>{team}</small> : null}
                 </td>
+                <td className="is-num folios-breakdown">
+                  {row.subtotal != null ? formatMoney(row.subtotal) : "—"}
+                  {Number(row.deliveryFee || 0) ? <small>+ envío {formatMoney(row.deliveryFee as number | string)}</small> : null}
+                  {Number(row.discount || 0) ? <small>− desc. {formatMoney(row.discount as number | string)}</small> : null}
+                </td>
+                <td className="is-num folios-breakdown">
+                  {Number(row.containersFee || 0) ? (
+                    <>
+                      {formatMoney(row.containersFee as number | string)}
+                      <small>
+                        {row.containersCount} {Number(row.containersCount) === 1 ? "cobrado" : "cobrados"}
+                      </small>
+                    </>
+                  ) : (
+                    <span className="folios-breakdown-empty">—</span>
+                  )}
+                </td>
+                <td className="is-num folios-breakdown">
+                  {Number(row.deliveryContainersExchanged || 0) > 0 ? (
+                    <span title="Vacíos que el cliente entregó a cambio">{row.deliveryContainersExchanged}</span>
+                  ) : (
+                    <span className="folios-breakdown-empty">—</span>
+                  )}
+                </td>
                 <td className="is-num restock-orders-total">
                   <strong>{formatMoney(row.total)}</strong>
                   {row.deliveryOriginalTotal != null && Number(row.deliveryOriginalTotal) !== Number(row.total) ? (
@@ -163,11 +190,6 @@ export function FoliosTable({
                       }
                     >
                       antes {formatMoney(row.deliveryOriginalTotal)}
-                    </small>
-                  ) : null}
-                  {Number(row.deliveryContainersExchanged || 0) > 0 ? (
-                    <small className="folios-exchanged" title="Vacíos que el cliente entregó a cambio">
-                      {row.deliveryContainersExchanged} {Number(row.deliveryContainersExchanged) === 1 ? "bidón" : "bidones"} a cambio
                     </small>
                   ) : null}
                 </td>

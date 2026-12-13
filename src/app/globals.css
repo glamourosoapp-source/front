@@ -6260,12 +6260,6 @@ textarea.input {
   text-decoration: line-through;
 }
 
-.folios-table td small.folios-exchanged {
-  display: block;
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
 /* Nota de la entrega bajo la fecha: un renglón, completa al pasar el cursor. */
 .folios-table td small.folios-note {
   display: flex;
@@ -6306,4 +6300,20 @@ textarea.input {
    las demás etiquetas de estado; el amarillo del tema es para botones. */
 .MuiChip-filled.MuiChip-colorSecondary {
   color: #fff;
+}
+
+.folios-table td.folios-breakdown {
+  color: var(--glam-navy);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.folios-table td.folios-breakdown small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.folios-breakdown-empty {
+  color: var(--muted);
 }

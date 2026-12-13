@@ -226,6 +226,12 @@ export interface FolioRow {
   deliveryAdjustment: string | number | null;
   /** Bidones vacíos que el cliente entregó a cambio al confirmar; null si ninguno. */
   deliveryContainersExchanged?: number | null;
+  /** Desglose del importe (ya con lo entregado si se confirmó): productos, envío, bidones cobrados y descuento. */
+  subtotal?: string | number;
+  deliveryFee?: string | number | null;
+  containersCount?: number;
+  containersFee?: string | number;
+  discount?: string | number | null;
   posSaleId: string | null;
   posSale: { branch?: { id: string; code: string; name: string } | null } | null;
   customer: { id: string; name: string } | null;
