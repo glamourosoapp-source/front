@@ -43,12 +43,14 @@ describe("exportación de Folios a Excel", () => {
     expect(day(cells[2])).toBe("2026-12-04");
     expect(cells[3]).toBe("Cliente Uno");
     expect(cells[4]).toBe("Max");
-    expect(cells[5]).toBe(620);
-    expect(cells[6]).toBe("Por confirmar");
-    expect(cells[7]).toBe("");
-    expect(cells[8]).toBeNull();
-    expect(cells[9]).toBeNull();
-    expect(cells[10]).toBe("");
+    // Sin desglose del servidor: las columnas quedan vacías, no en cero.
+    expect(cells[5]).toBeNull();
+    expect(cells[12]).toBe(620);
+    expect(cells[13]).toBe("Por confirmar");
+    expect(cells[14]).toBe("");
+    expect(cells[15]).toBeNull();
+    expect(cells[16]).toBeNull();
+    expect(cells[17]).toBe("");
   });
 
   test("confirmado: estatus de pago, forma de pago, fecha real y días en entregar", () => {
@@ -64,11 +66,30 @@ describe("exportación de Folios a Excel", () => {
       }),
       TZ
     );
-    expect(cells[6]).toBe("Pagado");
-    expect(cells[7]).toBe("Transferencia");
-    expect(day(cells[8])).toBe("2026-12-06");
-    expect(cells[9]).toBe(2);
-    expect(cells[10]).toBe("La recibió la vecina");
+    expect(cells[13]).toBe("Pagado");
+    expect(cells[14]).toBe("Transferencia");
+    expect(day(cells[15])).toBe("2026-12-06");
+    expect(cells[16]).toBe(2);
+    expect(cells[17]).toBe("La recibió la vecina");
+  });
+
+  test("desglose: productos + envío + bidones − descuento + ajuste = cantidad", () => {
+    const cells = folioToExportRow(
+      row({
+        total: "560.00",
+        subtotal: "540.00",
+        deliveryFee: "30.00",
+        containersCount: 1,
+        containersFee: "25.00",
+        deliveryContainersExchanged: 1,
+        discount: "20.00",
+        deliveryAdjustment: "-15.00",
+      }),
+      TZ
+    );
+    expect(cells.slice(5, 13)).toEqual([540, 30, 1, 25, 1, 20, -15, 560]);
+    const [productos, envio, , bidones, , descuento, ajuste, cantidad] = cells.slice(5, 13) as number[];
+    expect(productos + envio + bidones - descuento + ajuste).toBe(cantidad);
   });
 
   test("venta a domicilio de caja: el asesor es la sucursal", () => {
