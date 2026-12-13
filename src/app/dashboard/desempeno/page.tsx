@@ -265,7 +265,9 @@ export default function TeamPerformancePage() {
         <h1 className="page-title">Desempeño del equipo</h1>
         <p className="page-kicker">
           Pedidos y ventas de cada persona que levanta pedidos (vendedores, almacén, dirección). Supervisores, cajas
-          de sucursal, admins y el agente IA no aparecen. Pedidos cancelados excluidos.
+          de sucursal, admins y el agente IA no aparecen. Desde que arrancaron los Folios (7 de diciembre) solo
+          cuenta el pedido con su folio confirmado como Pagado o Parcial, con el importe final; antes, todo pedido
+          levantado. Cada venta cae en el día en que se levantó el pedido. Pedidos cancelados excluidos.
         </p>
       </div>
 
