@@ -224,6 +224,8 @@ export interface FolioRow {
   deliveryOriginalTotal: string | number | null;
   /** Ajuste manual del importe al confirmar (puede ser negativo); null si no hubo. */
   deliveryAdjustment: string | number | null;
+  /** Bidones vacíos que el cliente entregó a cambio al confirmar; null si ninguno. */
+  deliveryContainersExchanged?: number | null;
   posSaleId: string | null;
   posSale: { branch?: { id: string; code: string; name: string } | null } | null;
   customer: { id: string; name: string } | null;
