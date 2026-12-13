@@ -6206,12 +6206,38 @@ textarea.input {
 }
 
 .folio-lines-summary {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 300px);
+  margin: 0 0 0 auto;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
-.folio-lines-summary strong {
+.folio-lines-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 10px;
+}
+
+.folio-lines-summary dt,
+.folio-lines-summary dd {
+  margin: 0;
+}
+
+.folio-lines-summary dd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.folio-lines-summary > .is-total {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
   color: var(--glam-navy);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .folio-confirm-total {
