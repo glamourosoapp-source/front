@@ -181,3 +181,27 @@ export function folioTotalIsAdjusted(computed: number, typed: number | null | un
   if (typed == null || !Number.isFinite(typed)) return false;
   return Math.abs(cents(typed) - cents(computed)) >= 0.005;
 }
+
+/**
+ * Importe escrito a mano que baja justo N bidones (N × precio del bidón, sin
+ * pasar de los que se están cobrando): el cliente entregó vacíos y el
+ * repartidor descontó el importe en lugar de usar "Bidones a cambio". Cuenta
+ * como bidones a cambio, no como ajuste: el pago sigue Pagado y el folio verde.
+ * Devuelve cuántos bidones más van a cambio (0 si no es ese caso).
+ */
+export function folioTypedContainerExchange(input: {
+  /** Importe calculado con los bidones a cambio que ya traía. */
+  computedTotal: number;
+  typed: number | null | undefined;
+  /** Bidones que todavía se cobran (los que se pueden dar a cambio). */
+  containersCount: number;
+  containerUnitPrice: number;
+}): number {
+  const { computedTotal, typed, containersCount, containerUnitPrice } = input;
+  if (typed == null || !Number.isFinite(typed) || !(containerUnitPrice > 0)) return 0;
+  const diff = cents(computedTotal - typed);
+  if (diff <= 0) return 0;
+  const count = Math.round(diff / containerUnitPrice);
+  if (count < 1 || count > containersCount) return 0;
+  return Math.abs(cents(count * containerUnitPrice) - diff) < 0.005 ? count : 0;
+}

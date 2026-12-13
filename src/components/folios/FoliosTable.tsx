@@ -154,9 +154,20 @@ export function FoliosTable({
                   {row.deliveryOriginalTotal != null && Number(row.deliveryOriginalTotal) !== Number(row.total) ? (
                     <small
                       className="folios-total-before"
-                      title={Number(row.deliveryAdjustment || 0) ? "Importe ajustado a mano al confirmar" : "Regresaron productos al entregar"}
+                      title={
+                        Number(row.deliveryAdjustment || 0)
+                          ? "Importe ajustado a mano al confirmar"
+                          : Number(row.deliveryContainersExchanged || 0)
+                            ? "Bidones a cambio o productos regresados al entregar"
+                            : "Regresaron productos al entregar"
+                      }
                     >
                       antes {formatMoney(row.deliveryOriginalTotal)}
+                    </small>
+                  ) : null}
+                  {Number(row.deliveryContainersExchanged || 0) > 0 ? (
+                    <small className="folios-exchanged" title="Vacíos que el cliente entregó a cambio">
+                      {row.deliveryContainersExchanged} {Number(row.deliveryContainersExchanged) === 1 ? "bidón" : "bidones"} a cambio
                     </small>
                   ) : null}
                 </td>

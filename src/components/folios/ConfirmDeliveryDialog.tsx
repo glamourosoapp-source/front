@@ -24,6 +24,7 @@ import {
   defaultFolioPayment,
   folioComputedTotal,
   folioTotalIsAdjusted,
+  folioTypedContainerExchange,
   knownOrderPaymentMethod,
 } from "@glamouroso/shared";
 import type { FolioLines } from "@glamouroso/shared";
@@ -154,9 +155,33 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
         if (cancelled) return;
         setLineData(data);
         setDelivered(Object.fromEntries(data.lines.map((line) => [line.id, line.deliveredQuantity])));
-        setExchanged(data.containersExchanged ?? 0);
-        // Un importe ya ajustado abre como escrito a mano, para que se vea y se pueda quitar.
-        if (data.adjustment) setTypedTotal(data.total.toFixed(2));
+        const baseExchanged = data.containersExchanged ?? 0;
+        setExchanged(baseExchanged);
+        if (data.adjustment) {
+          // Un ajuste que es justo N bidones (capturado antes como cifra) abre ya
+          // como N bidones a cambio en su contador, y con Pagado: así se guarda.
+          const current = folioComputedTotal({
+            lines: data.lines,
+            deliveryFee: data.deliveryFee,
+            discount: data.discount,
+            containersBaseline: data.containersBaseline,
+            containerUnitPrice: data.containerUnitPrice,
+            containersExchanged: baseExchanged,
+          });
+          const asContainers = folioTypedContainerExchange({
+            computedTotal: current.total,
+            typed: data.total,
+            containersCount: current.containersCount,
+            containerUnitPrice: data.containerUnitPrice,
+          });
+          if (asContainers) {
+            setExchanged(current.containersExchanged + asContainers);
+            if (row.paymentStatus === PAYMENT_STATUS.PARTIAL) setPaymentStatus(PAYMENT_STATUS.PAID as FolioPaymentStatus);
+          } else {
+            // Un importe ya ajustado abre como escrito a mano, para que se vea y se pueda quitar.
+            setTypedTotal(data.total.toFixed(2));
+          }
+        }
       })
       .catch((error) => {
         if (!cancelled) setLinesError(getApiErrorMessage(error, "No se pudieron cargar los productos"));
@@ -205,8 +230,24 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
   );
   const returnedSomething = lines.some((line) => Math.abs(line.deliveredQuantity - line.originalQuantity) > 0.0001);
   const typedValue = typedTotal === null || typedTotal.trim() === "" ? null : Number(typedTotal);
-  const adjusted = Boolean(computed && typedTotal !== null && folioTotalIsAdjusted(computed.total, typedValue));
-  const finalTotal = computed ? (adjusted && typedValue != null ? round2(typedValue) : computed.total) : Number(row?.total ?? 0);
+  // Bajar a mano justo N bidones = N bidones a cambio (el cliente entregó vacíos), no ajuste.
+  const typedExchange =
+    computed && lineData && typedTotal !== null
+      ? folioTypedContainerExchange({
+          computedTotal: computed.total,
+          typed: typedValue,
+          containersCount: computed.containersCount,
+          containerUnitPrice: lineData.containerUnitPrice,
+        })
+      : 0;
+  const adjusted = Boolean(
+    computed && typedTotal !== null && !typedExchange && folioTotalIsAdjusted(computed.total, typedValue)
+  );
+  const finalTotal = computed
+    ? (adjusted || typedExchange) && typedValue != null
+      ? round2(typedValue)
+      : computed.total
+    : Number(row?.total ?? 0);
   const totalError =
     typedTotal !== null && (typedValue == null || !Number.isFinite(typedValue) || typedValue < 0)
       ? "Escribe un importe válido"
@@ -263,10 +304,16 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
         ...(lineData && computed
           ? {
               items: lines.map((line) => ({ id: line.id, quantity: line.deliveredQuantity })),
-              containersExchanged: computed.containersExchanged,
+              containersExchanged: computed.containersExchanged + typedExchange,
               // Solo un importe escrito a mano viaja: si no, el servidor usa el calculado
               // (y conserva un ajuste que ya hubiera si no se tocó).
-              ...(typedTotal !== null ? { total: adjusted && typedValue != null ? round2(typedValue) : computed!.total } : {}),
+              // Un ajuste que ya traía y se quitó (o pasó a bidones a cambio) también manda el
+              // calculado: sin importe el servidor conservaría el ajuste viejo.
+              ...(typedTotal !== null && !typedExchange
+                ? { total: adjusted && typedValue != null ? round2(typedValue) : computed!.total }
+                : lineData.adjustment
+                  ? { total: round2(computed.total - typedExchange * lineData.containerUnitPrice) }
+                  : {}),
             }
           : {}),
       });
@@ -511,13 +558,22 @@ export function ConfirmDeliveryDialog({ row: incoming, today, hasNext, onClose, 
                     type="number"
                     value={typedTotal ?? computed.total.toFixed(2)}
                     onChange={(event) => setTypedTotal(event.target.value)}
+                    onBlur={() => {
+                      // Al salir del campo, el descuento de bidones pasa al renglón "Bidones a cambio".
+                      if (typedExchange) {
+                        setExchanged(computed.containersExchanged + typedExchange);
+                        setTypedTotal(null);
+                      }
+                    }}
                     InputLabelProps={{ shrink: true }}
                     inputProps={{ min: 0, step: "0.01", inputMode: "decimal" }}
                     InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }}
                     error={Boolean(totalError)}
                     helperText={
                       totalError ||
-                      (adjusted
+                      (typedExchange
+                        ? `Cuenta como ${typedExchange} ${typedExchange === 1 ? "bidón" : "bidones"} a cambio (no es ajuste).`
+                        : adjusted
                         ? `Ajustado a mano: ${typedValue! > computed.total ? "+" : "−"}${formatMoney(Math.abs(round2(typedValue! - computed.total)))} sobre el calculado. La nota es obligatoria.`
                         : linesChanged || returnedSomething || computed.containersExchanged > 0
                           ? "Recalculado con lo que el cliente se quedó. Edítalo solo si cambió por otro motivo."
