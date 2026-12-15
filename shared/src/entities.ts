@@ -871,6 +871,19 @@ export interface RestockOrderItem {
   editedSource?: string | null;
 }
 
+/**
+ * Un mensaje del pedido a fábrica entre las tablets de la app de fábrica. Solo
+ * se ve en la app: no sale en la hoja impresa ni en el panel.
+ */
+export interface RestockOrderMessage {
+  id: string;
+  orderId: string;
+  authorId?: string | null;
+  author?: { id: string; name: string } | null;
+  body: string;
+  createdAt: string;
+}
+
 export interface RestockOrder {
   id: string;
   organizationId?: string;
@@ -893,6 +906,8 @@ export interface RestockOrder {
   notes?: string | null;
   /** Nota de fábrica sobre el envío. Separada para no pisar la de quien pidió. */
   dispatchNotes?: string | null;
+  /** Mensajes entre las tablets de fábrica (solo lo llenan los endpoints de `/factory`). */
+  messagesCount?: number;
   /** Primera impresión del formato de pedido; desde ahí ya no se cancela. */
   formPrintedAt?: string | null;
   formPrintedBy?: string | null;

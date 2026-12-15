@@ -145,6 +145,8 @@ export interface FactoryBoardRow {
     sentAt: string | null;
     submittedAt: string | null;
     progress: FactoryProgress;
+    /** Mensajes entre las tablets de fábrica (lo llena `/factory/board`). */
+    messagesCount?: number;
   } | null;
   shortage: { lines: number; bidones: number; packages: number };
   edited: { source: string | null; by?: { id: string; name: string } | null; at: string } | null;

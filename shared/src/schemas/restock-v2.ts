@@ -10,6 +10,12 @@ const uuid = z.string().uuid();
 const optionalNote = z.union([z.string().max(500), z.literal(""), z.null()]).optional();
 const chargeQty = z.union([z.null(), z.coerce.number().min(0).max(100_000)]).optional();
 
+/** Un mensaje del pedido entre las tablets de fábrica (no sale en la hoja impresa). */
+export const factoryOrderMessageSchema = z.object({
+  body: z.string().trim().min(1, "Escribe el mensaje").max(500),
+});
+export type FactoryOrderMessageInput = z.infer<typeof factoryOrderMessageSchema>;
+
 /** Un renglón del faltante: una línea de líquido o un producto (solo uno). */
 const targetSchema = z
   .object({
