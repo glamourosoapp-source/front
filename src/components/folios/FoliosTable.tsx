@@ -26,6 +26,8 @@ interface FoliosTableProps {
   canUpdate: boolean;
   /** Corregir o deshacer una entrega ya confirmada es solo de administradores. */
   canEditConfirmed: boolean;
+  /** Puede cancelar el pedido desde Folios (permiso `orderFolios:delete`). */
+  canCancel: boolean;
   onConfirm: (row: FolioRow) => void;
   onUndo: (row: FolioRow) => void;
   /** Cancelar el pedido (solo administradores, igual que corregir). */
@@ -74,6 +76,7 @@ export function FoliosTable({
   loading,
   canUpdate,
   canEditConfirmed,
+  canCancel,
   onConfirm,
   onUndo,
   onCancel,
@@ -282,7 +285,7 @@ export function FoliosTable({
                   )}
                 </td>
                 <td className="restock-orders-action">
-                  {!isVoid && canUpdate && canEditConfirmed ? (
+                  {!isVoid && canCancel ? (
                     <Tooltip title="Cancelar el pedido" arrow>
                       <IconButton
                         size="small"
