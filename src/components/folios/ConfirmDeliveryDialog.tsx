@@ -95,7 +95,8 @@ function sentLabel(row: FolioRow): string {
  * Productos: la lista de la nota, para quitar o bajar lo que el cliente
  * regresó; el importe se recalcula solo. El importe también se puede escribir a
  * mano (otro motivo: redondeo, descuento acordado…); entonces es un ajuste y la
- * nota pasa a ser obligatoria. Quitar productos no pide nota.
+ * nota pasa a ser obligatoria. Quitar productos no pide nota. Mover productos
+ * o ajustar el importe deja el pago en Parcial; los bidones a cambio solos no.
  *
  * Bidones a cambio: los vacíos que entregó el cliente; cada uno descuenta el
  * costo del bidón del importe.
@@ -269,9 +270,10 @@ export function ConfirmDeliveryDialog({
   const noteError = adjusted && !note.trim() ? "Escribe por qué cambió el importe" : "";
   const invalid = Boolean(dateError || methodError || totalError || noteError || linesError2 || (!lineData && !linesError));
 
-  // Importe ajustado a mano: no se cobró lo de la nota, el pago pasa a Parcial
-  // (el servidor hace lo mismo). Sin ajuste se puede volver a elegir Pagado.
-  const paymentLocked = adjusted && !fromPos;
+  // Importe ajustado a mano o productos movidos (regresó o se entregó de más): no
+  // se cobró lo de la nota, el pago pasa a Parcial (el servidor hace lo mismo).
+  // Los bidones a cambio por sí solos no. Sin cambios se puede volver a elegir Pagado.
+  const paymentLocked = (adjusted || returnedSomething) && !fromPos;
   useEffect(() => {
     if (paymentLocked && paymentStatus === PAYMENT_STATUS.PAID) setPaymentStatus(PAYMENT_STATUS.PARTIAL);
   }, [paymentLocked, paymentStatus]);
@@ -677,7 +679,9 @@ export function ConfirmDeliveryDialog({
                     />
                     {paymentLocked ? (
                       <small className="folio-lines-hint">
-                        Con el importe ajustado a mano el pago queda como Parcial.
+                        {adjusted
+                          ? "Con el importe ajustado a mano el pago queda como Parcial."
+                          : "Con productos regresados o entregados de más el pago queda como Parcial."}
                       </small>
                     ) : null}
                   </div>
