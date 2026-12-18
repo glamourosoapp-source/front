@@ -75,6 +75,8 @@ export function FoliosPage() {
   const { can, isAdmin } = usePermissions();
   const canView = can("orderFolios", "view");
   const canUpdate = can("orderFolios", "update");
+  // Cancelar desde Folios es su propio permiso (los administradores lo tienen siempre).
+  const canCancel = can("orderFolios", "delete");
   const { subscribe } = useRealtime();
 
   const [view, setView] = useState<FolioView>(FOLIO_VIEWS.PENDING);
@@ -395,6 +397,7 @@ export function FoliosPage() {
         loading={loading}
         canUpdate={canUpdate}
         canEditConfirmed={isAdmin}
+        canCancel={canCancel}
         onConfirm={setConfirming}
         onUndo={setUndoing}
         onCancel={(row) => {
