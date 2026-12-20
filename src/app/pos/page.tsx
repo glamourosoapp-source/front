@@ -46,6 +46,7 @@ import { usePosStore } from "@/stores/pos.store";
 import { usePosShortcuts } from "@/hooks/usePosShortcuts";
 import { useStoreDay } from "@/hooks/useStoreDay";
 import { PosCloseStoreConfirm, PosStoreDayGate } from "@/components/pos/PosStoreDayGate";
+import { PosWeeklySurveyGate } from "@/components/pos/PosWeeklySurveyGate";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { usePosOffline } from "@/hooks/usePosOffline";
 import { posSync } from "@/lib/pos-offline/sync";
@@ -111,7 +112,7 @@ import {
   posPaymentMethodLabel,
 } from "@glamouroso/shared/constants";
 import { POS_CLOCK_SKEW_WARN_MS } from "@glamouroso/shared/pos-sync";
-import { DEFAULT_TICKET_SETTINGS, isAdminRole } from "@glamouroso/shared";
+import { DEFAULT_TICKET_SETTINGS, isAdminRole, type WeeklySurveyAnswers, type WeeklySurveyStatus } from "@glamouroso/shared";
 import type {
   PosCatalog,
   PosCatalogLine,
@@ -237,6 +238,17 @@ export default function PosPage() {
    */
   const storeDay = useStoreDay(session?.storeDay);
   const storeLocked = Boolean(session?.branch.code) && !noBranch && storeDay.loaded && storeDay.status !== "open";
+  /**
+   * Encuesta de los lunes (2026-12-20): ya con la tienda abierta, el lunes la
+   * caja no cobra hasta que alguna caja de la sucursal la conteste. Solo la
+   * pide la sesión fresca del servidor: sin red la caja sigue cobrando (no hay
+   * a dónde mandarla) y la pide la próxima vez que abra con red.
+   */
+  const [weeklySurvey, setWeeklySurvey] = useState<WeeklySurveyStatus | null>(null);
+  const surveyLocked =
+    Boolean(session?.branch.code) && !noBranch && !storeLocked && storeDay.status === "open" && weeklySurvey?.pending === true;
+  /** Algo tapa la caja (tienda sin abrir o encuesta del lunes): no se cobra. */
+  const salesLocked = storeLocked || surveyLocked;
 
   /**
    * La caja escribe en la PC primero y sube después, con o sin internet.
@@ -332,6 +344,7 @@ export default function PosPage() {
       const data = await httpClient.get<PosSession>("/pos/session");
       setSession(data);
       setLastSale(data.lastSale ?? null);
+      setWeeklySurvey(data.weeklySurvey ?? null);
       setNoBranch(false);
       await persistSession(data);
     } catch (error) {
@@ -845,8 +858,8 @@ export default function PosPage() {
    */
   const registerCustomerReturn = useCallback(
     async (request: CustomerReturnRequest) => {
-      if (storeLocked) {
-        toast.error("Abre la tienda antes de hacer una devolución.");
+      if (salesLocked) {
+        toast.error(surveyLocked ? "Contesta la encuesta del lunes antes de hacer una devolución." : "Abre la tienda antes de hacer una devolución.");
         return;
       }
       if (storageReady === false) {
@@ -922,7 +935,7 @@ export default function PosPage() {
         setReturning(false);
       }
     },
-    [storeLocked, storageReady, session, backup, printCustomerReturn, loadCatalog, focusCode],
+    [salesLocked, surveyLocked, storageReady, session, backup, printCustomerReturn, loadCatalog, focusCode],
   );
 
   const openCustomerReturn = useCallback((ticketNumber: string | null = null) => {
@@ -1044,8 +1057,8 @@ export default function PosPage() {
       notes,
     }: PosChargeParams) => {
       if (!ticket.lines.length) return;
-      if (storeLocked) {
-        toast.error("Abre la tienda antes de cobrar.");
+      if (salesLocked) {
+        toast.error(surveyLocked ? "Contesta la encuesta del lunes antes de cobrar." : "Abre la tienda antes de cobrar.");
         return;
       }
       if (storageReady === false) {
@@ -1131,7 +1144,8 @@ export default function PosPage() {
       session,
       catalog?.version,
       storageReady,
-      storeLocked,
+      salesLocked,
+      surveyLocked,
       backup,
       setLastSale,
       finishActiveTicket,
@@ -1194,7 +1208,7 @@ export default function PosPage() {
   }, []);
 
   // ---- Atajos ----
-  const shortcutsEnabled = dialog === null && quantityIntent === null && !storeLocked && !closeStoreOpen;
+  const shortcutsEnabled = dialog === null && quantityIntent === null && !salesLocked && !closeStoreOpen;
 
   usePosShortcuts(
     useMemo(
@@ -2129,6 +2143,21 @@ export default function PosPage() {
           onOpen={async () => {
             const day = await storeDay.open();
             toast.success(`Tienda abierta a las ${new Date(day.openedAt ?? Date.now()).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`);
+            // La PC pudo quedarse prendida desde el domingo: se vuelve a
+            // preguntar al servidor si hoy toca la encuesta del lunes.
+            void loadSession();
+            focusCode();
+          }}
+        />
+      ) : null}
+      {surveyLocked ? (
+        <PosWeeklySurveyGate
+          branchName={session?.branch.name ?? ""}
+          cashierName={user?.name ?? ""}
+          onSubmit={async (answers: WeeklySurveyAnswers) => {
+            const result = await httpClient.post<{ status: WeeklySurveyStatus }>("/pos/weekly-survey", { ...answers });
+            setWeeklySurvey(result.status);
+            toast.success("Encuesta enviada. ¡Buena venta!");
             focusCode();
           }}
         />

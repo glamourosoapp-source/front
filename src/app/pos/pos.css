@@ -996,6 +996,80 @@
   color: #687084;
 }
 
+/* --- Encuesta de los lunes: tapa la caja hasta contestar --- */
+.pos-survey-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.pos-survey-field {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  display: grid;
+  gap: 6px;
+}
+
+.pos-survey-field legend,
+.pos-survey-text span {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--glam-navy);
+}
+
+.pos-survey-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #687084;
+}
+
+.pos-survey-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pos-survey-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d9dde6;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.pos-survey-option.checked {
+  border-color: var(--glam-blue);
+  background: var(--soft-blue);
+  font-weight: 700;
+}
+
+.pos-survey-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--glam-blue);
+}
+
+.pos-survey-text input {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d9dde6;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.pos-survey-text input:focus {
+  outline: 2px solid var(--glam-blue);
+  outline-offset: -1px;
+}
+
 /* --- Devolución de cliente (F2) ---
    Diálogo sobre un ticket ya cobrado: por renglón, cuánto regresa, por qué y
    si vuelve al anaquel. El overlay final dice cuánto entregar, en rojo. */

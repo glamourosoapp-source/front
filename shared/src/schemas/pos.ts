@@ -8,6 +8,7 @@ import {
   POS_SALE_UNITS,
   PRICING_TIERS,
 } from "../constants";
+import { WEEKLY_SURVEY_CAPS, WEEKLY_SURVEY_TEXT_MAX } from "../pos-weekly-survey";
 
 const optionalString = z.union([z.string(), z.literal(""), z.null()]).optional();
 
@@ -247,3 +248,30 @@ export type CreatePosSaleInput = z.infer<typeof createPosSaleSchema>;
 export type CreatePosHomeDeliveryInput = z.infer<typeof createPosHomeDeliverySchema>;
 export type CreateFactoryReturnInput = z.infer<typeof createFactoryReturnSchema>;
 export type PosSaleItemInput = z.infer<typeof posSaleItemSchema>;
+
+/**
+ * Encuesta de los lunes (2026-12-20): tapas que necesita la sucursal (varias o
+ * ninguna) y sugerencias de color de microfibra, en texto libre y opcionales.
+ */
+const surveyText = z
+  .union([z.string().trim().max(WEEKLY_SURVEY_TEXT_MAX), z.null()])
+  .optional()
+  .transform((value) => (value ? value : null));
+
+export const posWeeklySurveySchema = z.object({
+  branchId: z.string().uuid().optional(),
+  caps: z.array(z.enum(WEEKLY_SURVEY_CAPS)).max(WEEKLY_SURVEY_CAPS.length).default([]),
+  microfiberColor: surveyText,
+  microfiber50x100Color: surveyText,
+  microfiberKitchenColor: surveyText,
+});
+export type PosWeeklySurveyInput = z.infer<typeof posWeeklySurveySchema>;
+
+/** Fábrica lee las respuestas de una semana (por omisión, la en curso). */
+export const queryWeeklySurveysSchema = z.object({
+  weekDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  branchId: z.string().uuid().optional(),
+});
