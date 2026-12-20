@@ -27,6 +27,7 @@ import type { BranchOpeningHours, StoreDayEvaluation } from "./pos-store-hours";
 import type { TicketSettings } from "./utils/pos-ticket-settings";
 import type { PermissionMap } from "./permissions";
 import type { SupervisorAccess } from "./supervisor-access";
+import type { WeeklySurveyStatus } from "./pos-weekly-survey";
 
 export interface Profile {
   id: string;
@@ -772,6 +773,8 @@ export interface PosSession {
   catalogVersion: string;
   /** Apertura/cierre de HOY según el servidor (otra PC pudo haber abierto). */
   storeDay?: StoreDayEvaluation | null;
+  /** Encuesta de los lunes: si está pendiente, la caja no cobra hasta contestarla. */
+  weeklySurvey?: WeeklySurveyStatus | null;
 }
 
 /** Producto tal como lo consume la caja (catálogo ligero, sin embeddings ni descripción). */
