@@ -370,6 +370,21 @@ export default function PosPage() {
     void loadCatalog();
   }, [loadSession, loadCatalog]);
 
+  // La caja se queda abierta todo el día: cada 5 minutos (y al volver a la
+  // ventana) vuelve a preguntar la sesión, para que la encuesta del lunes
+  // aparezca aunque la PC venga prendida desde antes.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) void loadSession();
+    };
+    const timer = window.setInterval(refresh, 5 * 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loadSession]);
+
   useEffect(() => {
     const tick = () =>
       setClock(
