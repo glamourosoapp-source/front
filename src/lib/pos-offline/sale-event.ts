@@ -109,6 +109,7 @@ export function buildLocalSale(input: BuildSaleInput, eventId: string): LocalSal
       pricingBreakdown: line.breakdown
         ? {
             bidones: line.breakdown.bidones,
+            garrafas: line.breakdown.garrafas,
             restLiters: line.breakdown.restLiters,
             bidonPrice: line.breakdown.bidonPrice,
             literPrice: line.breakdown.literPrice,
@@ -164,6 +165,7 @@ export function buildSaleEvent(input: BuildSaleInput, eventId: string): PosSyncE
       pricingBreakdown: line.breakdown
         ? {
             bidones: line.breakdown.bidones,
+            garrafas: line.breakdown.garrafas,
             restLiters: line.breakdown.restLiters,
             bidonPrice: line.breakdown.bidonPrice,
             literPrice: line.breakdown.literPrice,

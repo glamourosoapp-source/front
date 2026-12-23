@@ -7,6 +7,7 @@ import { POS_PAYMENT_METHODS, posPaymentMethodLabel } from "@glamouroso/shared/c
 import { ticketColumns } from "@/lib/print/escpos";
 import { encodeCode39 } from "@/lib/print/code39";
 import type { PosSale, PosSaleItem } from "@/types";
+import { bulkBreakdownParts, type BulkBreakdown } from "@/lib/pos/bulk-breakdown";
 import { deliveryTicketLines, isHomeDeliverySale } from "@/lib/pos/delivery-ticket";
 
 /**
@@ -40,10 +41,7 @@ function quantity(value: string | number): string {
 }
 
 function breakdownOf(item: PosSaleItem) {
-  return item.pricingBreakdown as
-    | { bidones?: number; restLiters?: number; bidonPrice?: number; literPrice?: number }
-    | null
-    | undefined;
+  return item.pricingBreakdown as BulkBreakdown | null | undefined;
 }
 
 const rowStyle: CSSProperties = { display: "flex", justifyContent: "space-between", gap: 8 };
@@ -172,13 +170,7 @@ export function TicketDocument({
             </div>
             {breakdown ? (
               <div style={{ fontStyle: "italic" }}>
-                {Number(breakdown.bidones) > 0
-                  ? `${breakdown.bidones} ${Number(breakdown.bidones) === 1 ? "bidón" : "bidones"} × ${money(breakdown.bidonPrice)}`
-                  : ""}
-                {Number(breakdown.bidones) > 0 && Number(breakdown.restLiters) > 0 ? " + " : ""}
-                {Number(breakdown.restLiters) > 0
-                  ? `${quantity(Number(breakdown.restLiters))} L × ${money(breakdown.literPrice)}`
-                  : ""}
+                {bulkBreakdownParts(breakdown, money, quantity).join(" + ")}
               </div>
             ) : null}
           </div>

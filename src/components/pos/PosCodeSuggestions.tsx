@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Droplets } from "lucide-react";
 import { formatMoney } from "@/lib/format-money";
+import { bulkPricesOf } from "@/lib/pos/ticket";
 import type { PosCatalog, PosCatalogLine, PosCatalogProduct } from "@/types";
 
 /** Letras mínimas antes de sugerir: con menos, la lista sería todo el catálogo. */
@@ -118,7 +119,7 @@ export function PosCodeSuggestions({ items, activeIndex, onHover, onPick }: PosC
                 {line.name} <small>· por litro</small>
               </span>
               <span className="pos-suggestion-price">
-                {line.literPrice ? `${formatMoney(line.literPrice)} / L` : "—"}
+                {line.literPrice ? `${formatMoney(bulkPricesOf(line).literPrice)} / L` : "—"}
               </span>
             </li>
           );

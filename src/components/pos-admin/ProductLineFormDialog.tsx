@@ -14,6 +14,7 @@ import {
   TextField,
 } from "@mui/material";
 import { BIDON_LITERS, CONTAINER_MATERIALS } from "@glamouroso/shared/constants";
+import { bulkUnitPrices } from "@glamouroso/shared/pos-pricing";
 import { httpClient, getApiErrorMessage } from "@/services/http-client";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatMoney } from "@/lib/format-money";
@@ -87,9 +88,9 @@ export function ProductLineFormDialog({ open, line, onClose, onSaved }: ProductL
 
   const literPreview = useMemo(() => {
     if (!bidon || !liter) return null;
-    const bidonPrice = Number(bidon.price || 0);
-    const literPrice = Number(liter.price || 0);
-    return { bidonPrice, literPrice, sample: bidonPrice + 5 * literPrice };
+    // El granel se cobra a mayoreo, como en la caja.
+    const prices = bulkUnitPrices(bidon, liter);
+    return { bidonPrice: prices.bidon.unitPrice, literPrice: prices.liter.unitPrice };
   }, [bidon, liter]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -213,8 +214,8 @@ export function ProductLineFormDialog({ open, line, onClose, onSaved }: ProductL
             </Alert>
           ) : canSellByLiter && literPreview ? (
             <Alert severity="success" sx={{ gridColumn: "1 / -1" }}>
-              Se puede vender por litro. 25 L se cobran {formatMoney(literPreview.sample)}: un bidón
-              de {formatMoney(literPreview.bidonPrice)} más 5 L a {formatMoney(literPreview.literPrice)}.
+              Se puede vender por litro, a mayoreo: {formatMoney(literPreview.literPrice)} el litro y{" "}
+              {formatMoney(literPreview.bidonPrice)} el bidón. 5 y 10 L se cobran al mayoreo de su garrafa.
             </Alert>
           ) : (
             <Alert severity="warning" sx={{ gridColumn: "1 / -1" }}>

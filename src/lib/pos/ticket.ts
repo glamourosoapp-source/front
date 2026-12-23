@@ -1,6 +1,7 @@
 import { CONTAINER_UNIT_PRICE, POS_SALE_UNITS, PRICING_TIERS } from "@glamouroso/shared/constants";
 import type { PricingTier } from "@glamouroso/shared/constants";
-import { priceBulkLiters, pricePieces } from "@glamouroso/shared/pos-pricing";
+import { bulkUnitPrices, priceBulkLiters, pricePieces } from "@glamouroso/shared/pos-pricing";
+import type { BulkGarrafaCharge } from "@glamouroso/shared/pos-pricing";
 import type { PosCatalog, PosCatalogLine, PosCatalogProduct } from "@/types";
 
 /**
@@ -36,7 +37,13 @@ export interface PricedLine extends PosLine {
   stockUnit: "litro" | "pieza";
   /** Litros que descontará esta partida (envases de una línea también descuentan). */
   litersDeducted: number | null;
-  breakdown: { bidones: number; restLiters: number; bidonPrice: number; literPrice: number } | null;
+  breakdown: {
+    bidones: number;
+    garrafas: BulkGarrafaCharge[];
+    restLiters: number;
+    bidonPrice: number;
+    literPrice: number;
+  } | null;
   /** Aviso para el cajero: pidió mayoreo y no hay precio de mayoreo cargado. */
   wholesaleFellBack: boolean;
 }
@@ -78,7 +85,8 @@ export function lineFromProduct(product: PosCatalogProduct, tier: PricingTier, q
   };
 }
 
-export function lineFromBulk(line: PosCatalogLine, tier: PricingTier, liters: number): PosLine {
+/** Litros sueltos: siempre a mayoreo, sin importar la lista del cliente. */
+export function lineFromBulk(line: PosCatalogLine, liters: number): PosLine {
   return {
     key: crypto.randomUUID(),
     kind: "liter",
@@ -88,8 +96,23 @@ export function lineFromBulk(line: PosCatalogLine, tier: PricingTier, liters: nu
     name: `${line.name} (litro)`,
     unit: "litro",
     quantity: liters,
-    priceTier: tier,
+    priceTier: PRICING_TIERS.WHOLESALE,
   };
+}
+
+/** El bidón y el litro de una línea como fuentes de precio (menudeo y mayoreo). */
+function bulkSources(line: PosCatalogLine | undefined) {
+  return {
+    bidon: { price: line?.bidonPrice ?? 0, wholesalePrice: line?.bidonWholesalePrice ?? null },
+    liter: { price: line?.literPrice ?? 0, wholesalePrice: line?.literWholesalePrice ?? null },
+  };
+}
+
+/** Lo que cuesta a granel el litro y el bidón de una línea, para mostrarlo al buscar. */
+export function bulkPricesOf(line: PosCatalogLine): { bidonPrice: number; literPrice: number } {
+  const { bidon, liter } = bulkSources(line);
+  const prices = bulkUnitPrices(bidon, liter);
+  return { bidonPrice: prices.bidon.unitPrice, literPrice: prices.liter.unitPrice };
 }
 
 /**
@@ -104,14 +127,20 @@ export function priceTicket(lines: PosLine[], catalog: PosCatalog | null): Ticke
   const priced: PricedLine[] = lines.map((line) => {
     if (line.kind === "liter") {
       const catalogLine = lineById.get(line.lineId!);
-      const bidon = { price: catalogLine?.bidonPrice ?? 0, wholesalePrice: catalogLine?.bidonWholesalePrice ?? null };
-      const liter = { price: catalogLine?.literPrice ?? 0, wholesalePrice: catalogLine?.literWholesalePrice ?? null };
+      const { bidon, liter } = bulkSources(catalogLine);
       const result = priceBulkLiters(
         line.quantity,
         bidon,
         liter,
-        line.priceTier,
-        Number(catalogLine?.litersPerBidon ?? 20)
+        Number(catalogLine?.litersPerBidon ?? 20),
+        // Las garrafas de la línea ponen el precio de 5 y 10 L sueltos.
+        (catalog?.products ?? [])
+          .filter((product) => product.lineId === line.lineId)
+          .map((product) => ({
+            price: product.price,
+            wholesalePrice: product.wholesalePrice ?? null,
+            liters: Number(product.litersPerUnit ?? 0),
+          }))
       );
       return {
         ...line,
@@ -123,12 +152,12 @@ export function priceTicket(lines: PosLine[], catalog: PosCatalog | null): Ticke
         litersDeducted: round2(line.quantity),
         breakdown: {
           bidones: result.bidones,
+          garrafas: result.garrafas,
           restLiters: result.restLiters,
           bidonPrice: result.bidonPrice,
           literPrice: result.literPrice,
         },
-        wholesaleFellBack:
-          line.priceTier === PRICING_TIERS.WHOLESALE && result.appliedTier === PRICING_TIERS.RETAIL,
+        wholesaleFellBack: result.appliedTier === PRICING_TIERS.RETAIL,
       };
     }
 

@@ -4,6 +4,7 @@ import type { CustomerReturnTicket } from "@/lib/pos/customer-return";
 import type { TicketEmphasis, TicketSettings } from "@glamouroso/shared";
 import { ticketFooterLines, ticketHeaderBlock } from "@glamouroso/shared";
 import { POS_PAYMENT_METHODS, posPaymentMethodLabel } from "@glamouroso/shared/constants";
+import { bulkBreakdownParts, type BulkBreakdown } from "@/lib/pos/bulk-breakdown";
 import { deliveryTicketLines, isHomeDeliverySale } from "@/lib/pos/delivery-ticket";
 
 /**
@@ -198,21 +199,11 @@ function quantity(value: string | number): string {
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
 }
 
-/** Desglose del granel: "1 bidon x $178.00 + 5 L x $16.00". */
-function breakdownLine(item: PosSaleItem): string | null {
-  const breakdown = item.pricingBreakdown as
-    | { bidones?: number; restLiters?: number; bidonPrice?: number; literPrice?: number }
-    | null
-    | undefined;
-  if (!breakdown) return null;
-  const parts: string[] = [];
-  if (Number(breakdown.bidones) > 0) {
-    parts.push(`${breakdown.bidones} ${Number(breakdown.bidones) === 1 ? "bidon" : "bidones"} x ${money(breakdown.bidonPrice)}`);
-  }
-  if (Number(breakdown.restLiters) > 0) {
-    parts.push(`${quantity(Number(breakdown.restLiters))} L x ${money(breakdown.literPrice)}`);
-  }
-  return parts.length ? `  ${parts.join(" + ")}` : null;
+/** Desglose del granel, un tramo por renglón: "1 bidon x $178.00", "1 garrafa 5 L x $57.00". */
+function breakdownLines(item: PosSaleItem): string[] {
+  return bulkBreakdownParts(item.pricingBreakdown as BulkBreakdown | null | undefined, money, quantity).map(
+    (part) => `  ${part.replace("bidón", "bidon").replace("×", "x")}`
+  );
 }
 
 export interface BuildTicketOptions {
@@ -280,8 +271,7 @@ function appendTicket(
     const detail = `${quantity(item.quantity)}${item.saleUnit === "liter" ? " L" : ""} x ${money(item.unitPrice)}`;
     builder.row(`  ${detail}`, money(item.total));
     if (settings.showBreakdown) {
-      const breakdown = breakdownLine(item);
-      if (breakdown) builder.line(breakdown);
+      for (const part of breakdownLines(item)) builder.line(part);
     }
   }
 
