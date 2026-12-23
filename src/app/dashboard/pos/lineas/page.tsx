@@ -96,7 +96,7 @@ export default function ProductLinesPage() {
           <h1 className="page-title">Líneas de líquidos</h1>
           <p className="page-kicker">
             Cada línea se inventaría en litros en la sucursal. El bidón y el litro definen el precio
-            de la venta a granel.
+            de la venta a granel, siempre a mayoreo.
           </p>
         </div>
         {canManage && tab === 0 ? (

@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import { Droplets } from "lucide-react";
 import { formatMoney, formatQuantity } from "@/lib/format-money";
+import { bulkPricesOf } from "@/lib/pos/ticket";
 import type { PosCatalog, PosCatalogLine, PosCatalogProduct } from "@/types";
 
 interface PosSearchDialogProps {
@@ -114,8 +115,8 @@ export function PosSearchDialog({
                       <Droplets size={14} style={{ color: "var(--glam-blue)", marginRight: 6 }} />
                       <strong>{line.name}</strong> · por litro
                     </td>
-                    <td className="num">{formatMoney(line.literPrice)} / L</td>
-                    <td className="num">{formatMoney(line.bidonPrice)} / bidón</td>
+                    <td className="num">{formatMoney(bulkPricesOf(line).literPrice)} / L</td>
+                    <td className="num">{formatMoney(bulkPricesOf(line).bidonPrice)} / bidón</td>
                     {showStock ? (
                       <td className={`num ${Number(line.stockLiters) < 0 ? "stock-negative" : ""}`}>
                         {formatQuantity(line.stockLiters ?? 0)} L

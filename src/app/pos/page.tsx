@@ -70,6 +70,7 @@ import {
   salePayload,
   type PosLine,
 } from "@/lib/pos/ticket";
+import { bulkBreakdownParts } from "@/lib/pos/bulk-breakdown";
 import {
   detectPrintAgent,
   loadPrintAgentConfig,
@@ -454,10 +455,10 @@ export default function PosPage() {
         deliveryRejectsLiters();
         return;
       }
-      addLine(lineFromBulk(line, tier, liters));
+      addLine(lineFromBulk(line, liters));
       focusCode();
     },
-    [addLine, tier, focusCode, deliveryRejectsLiters],
+    [addLine, focusCode, deliveryRejectsLiters],
   );
 
   /**
@@ -573,6 +574,10 @@ export default function PosPage() {
   const toggleWholesale = useCallback(() => {
     if (!selectedLine) {
       toast.info("Elige una partida del ticket para cambiarle la lista");
+      return;
+    }
+    if (selectedLine.kind === "liter") {
+      toast.info("Los litros sueltos siempre se cobran a mayoreo");
       return;
     }
     updateLine(selectedLine.key, {
@@ -1702,20 +1707,13 @@ export default function PosPage() {
                 <td className="code">{line.code || "—"}</td>
                 <td className="name">
                   {line.name}
-                  {line.breakdown &&
-                  (line.breakdown.bidones > 0 ||
-                    line.breakdown.restLiters > 0) ? (
+                  {line.breakdown ? (
                     <span className="pos-breakdown">
-                      {line.breakdown.bidones > 0
-                        ? `${line.breakdown.bidones} bidón × ${formatMoney(line.breakdown.bidonPrice)}`
-                        : ""}
-                      {line.breakdown.bidones > 0 &&
-                      line.breakdown.restLiters > 0
-                        ? " + "
-                        : ""}
-                      {line.breakdown.restLiters > 0
-                        ? `${formatQuantity(line.breakdown.restLiters)} L × ${formatMoney(line.breakdown.literPrice)}`
-                        : ""}
+                      {bulkBreakdownParts(
+                        line.breakdown,
+                        formatMoney,
+                        formatQuantity,
+                      ).join(" + ")}
                     </span>
                   ) : null}
                   {line.litersDeducted && line.kind === "piece" ? (
@@ -2059,7 +2057,7 @@ export default function PosPage() {
           }
           helperText={
             quantityIntent.mode === "bulk"
-              ? `Cada ${formatQuantity(quantityIntent.line.litersPerBidon)} L completos se cobran a precio de bidón.`
+              ? `Siempre a mayoreo: cada ${formatQuantity(quantityIntent.line.litersPerBidon)} L completos a precio de bidón, y 10 y 5 L al de su garrafa.`
               : quantityIntent.mode === "multi"
                 ? "Después escanea o teclea el código del producto."
                 : undefined
