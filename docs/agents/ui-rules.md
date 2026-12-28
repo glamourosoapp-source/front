@@ -1,21 +1,6 @@
-# Front — Dashboard del CRM Glamouroso
+# Reglas del panel y la caja
 
-Next.js (App Router) + React + TypeScript + MUI + Zustand. Habla con el Back (`localhost:3002/api`) y corre en `localhost:3000`. Mapa general: [../AGENTS.md](../AGENTS.md), reglas de frontend: [../docs/FRONTEND.md](../docs/FRONTEND.md).
-
-## Comandos
-
-```bash
-bun run dev      # next dev --turbopack en :3000
-bun run build    # build de producción — ver PELIGRO abajo
-bun run lint
-cd shared && bunx tsc --noEmit
-```
-
-## PELIGRO: build vs dev server
-
-**No correr `bun run build` mientras el dev server está activo**: comparten `.next` y el build de producción deja el dev server tirando 500 hasta regenerar `.next`. Verificar antes con `lsof -iTCP:3000 -sTCP:LISTEN`; si está corriendo, avisar o usar un worktree.
-
-## Reglas
+Detalle por área. Léelo antes de tocar una pantalla de esa área. Las rutas `docs/product-specs/…` y `docs/exec-plans/…` son del workspace raíz.
 
 - `shared/` es copia duplicada del contrato con `Back/shared/`. **Mantener ambas en sync** en el mismo cambio.
 - **El layout raíz tiene que envolver todo en `AppRouterCacheProvider`** (`@mui/material-nextjs/v15-appRouter`, en `src/app/layout.tsx`). Es lo que conecta el cache de emotion con `useServerInsertedHTML` de Next. Sin eso, el SSR emite el `<style data-emotion>` de `CssBaseline` **dentro del `<body>`**, justo antes del contenido, y en el cliente emotion lo reinyecta en el `<head>`: React encuentra `<main>` donde esperaba `<style>` y tira "Hydration failed" en **todas** las rutas, `/login` incluido. Se recupera renderizando en cliente, pero ensucia la consola y parpadea la caja del POS. Si alguien saca el provider, vuelve el bug.
