@@ -4,9 +4,10 @@ import { useState, type FormEvent } from "react";
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Switch, TextField,
 } from "@mui/material";
-import { Plus, Truck } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { RouteVehicle, SaveRouteVehicleInput } from "@glamouroso/shared/schemas/routes";
 import { usePermissions } from "@/lib/permissions";
+import { LoadingScene, RouteEmpty, Truck, TruckLoading } from "./RouteArt";
 import { useFleet, useSave } from "./use-fleet";
 
 /** Rutas → Flota: los camiones y lo que cargan. */
@@ -21,7 +22,7 @@ export function FleetPage() {
     <section className="rt-screen is-page">
       <article className="rt-card is-wide">
         <header>
-          <h2><Truck size={18} /> Flota</h2>
+          <h2><LoadingScene width={150} /> Flota</h2>
           {editable ? (
             <button type="button" className="rt-button is-primary" onClick={() => setEditing({ row: null })}><Plus size={15} /> Agregar camión</button>
           ) : null}
@@ -31,16 +32,17 @@ export function FleetPage() {
             <p>{error}</p>
             <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
           </div>
-        ) : !fleet ? <p className="rt-empty">Cargando…</p> : fleet.vehicles.length === 0 ? (
-          <p className="rt-empty">Aún no hay camiones. Agrega el primero con su capacidad en bidones.</p>
-        ) : fleet.vehicles.map((vehicle) => (
+        ) : !fleet ? <TruckLoading>Cargando flota…</TruckLoading> : fleet.vehicles.length === 0 ? (
+          <RouteEmpty>Aún no hay camiones. Agrega el primero con su capacidad en bidones.</RouteEmpty>
+        ) : <div className="rt-fleet">{fleet.vehicles.map((vehicle) => (
           <button
             key={vehicle.id}
             type="button"
-            className={`rt-row is-${vehicle.isActive ? "ok" : "none"}`}
+            className={`rt-unit is-${vehicle.isActive ? "ok" : "none"}`}
             disabled={!editable}
             onClick={() => setEditing({ row: vehicle })}
           >
+            <Truck width={170} off={!vehicle.isActive} />
             <span className="rt-row-top"><strong>{vehicle.code}</strong><span className="rt-folio">{vehicle.plates}</span></span>
             <span>
               {[
@@ -51,7 +53,7 @@ export function FleetPage() {
             </span>
             <span className="rt-row-note">{vehicle.isActive ? crewOf(vehicle.id) : "Dado de baja"}</span>
           </button>
-        ))}
+        ))}</div>}
       </article>
       {editing ? (
         <VehicleDialog

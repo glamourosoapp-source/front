@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: camiones ilustrados de Glamouroso
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Camión con logotipo y bidones en planes, plan, horario, flota, tripulación y diálogos; bodega ilustrada en el mapa y en su pantalla; escena del chofer cargando en cabeceras y listas vacías; camión andando mientras carga. Flota pasó de lista a tarjetas. Revisado en computadora y celular; 29 pruebas en verde.
+- Archivos clave: `src/components/routes/RouteArt.tsx`, `public/branding/rutas/`
+- Decisiones: D-009
+- Pendientes: ninguno
+
 ## 2026-12-29 — Rutas: elegir entre paradas u horas parejas
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit

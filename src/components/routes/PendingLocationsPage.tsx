@@ -17,6 +17,7 @@ import { formatDateOnly } from "@/lib/format-date-only";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 import { LocationMap } from "./LocationMap";
+import { RouteEmpty, TruckLoading } from "./RouteArt";
 
 const NONE: never[] = [];
 const PAGE_SIZE = 50;
@@ -267,11 +268,11 @@ export function PendingLocationsPage() {
                   <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
                 </div>
               ) : !data ? (
-                <p className="rt-empty">Cargando…</p>
+                <TruckLoading>Cargando domicilios…</TruckLoading>
               ) : data.items.length === 0 ? (
-                <p className="rt-empty">
+                <RouteEmpty>
                   {search ? "Nada coincide con la búsqueda." : status === "pending" ? "Todo está ubicado." : "Aún no hay domicilios ubicados."}
-                </p>
+                </RouteEmpty>
               ) : (
                 data.items.map((item) => <Row key={item.id} item={item} onOpen={() => void open(item.id)} />)
               )}

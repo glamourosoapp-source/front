@@ -13,7 +13,7 @@ export interface DayStop {
 }
 
 export const depotPin = ({ latitude, longitude, name }: RouteDepot): MapPin => ({
-  key: "bodega", latitude, longitude, title: name, shape: "depot", color: "#ffe443", size: 34, text: "B", z: 500,
+  key: "bodega", latitude, longitude, title: name, shape: "depot", color: "#ffffff", size: 44, z: 500,
 });
 
 interface Props {

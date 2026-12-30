@@ -14,6 +14,7 @@ import { useMapProvider } from "./google-maps";
 import { PlanMap } from "./PlanMap";
 import { PlanTimeline } from "./PlanTimeline";
 import { duration, moveStop, plural, routeColor, type Arrangement } from "./route-format";
+import { Truck, TruckLoading } from "./RouteArt";
 import { TrucksDialog } from "./TrucksDialog";
 
 const TOAST = { position: "top-center" } as const;
@@ -86,10 +87,12 @@ export function PlanPage({ id }: { id: string }) {
   if (!plan) {
     return (
       <section className="rt-screen is-page">
-        <div className="rt-empty">
-          <p>{error ?? "Cargando…"}</p>
-          {error ? <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button> : null}
-        </div>
+        {error ? (
+          <div className="rt-empty">
+            <p>{error}</p>
+            <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
+          </div>
+        ) : <TruckLoading>Cargando plan…</TruckLoading>}
       </section>
     );
   }
@@ -220,7 +223,7 @@ export function PlanPage({ id }: { id: string }) {
                     setStopId(null);
                   }}
                 >
-                  <i style={{ background: routeColor(index) }} />
+                  <Truck route={index} width={84} />
                   <span>
                     <strong>{route.vehicleCode} · {route.driverName ?? "Sin chofer"}</strong>
                     <span>

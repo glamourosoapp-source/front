@@ -1,4 +1,5 @@
 import type { RoutePlan } from "@glamouroso/shared/schemas/routes";
+import { Truck } from "./RouteArt";
 import { clockMinutes, routeColor } from "./route-format";
 
 interface Props {
@@ -24,7 +25,7 @@ export function PlanTimeline({ plan, stopId, onSelect }: Props) {
       </div>
       {plan.routes.map((route, index) => (
         <div key={route.id} className="rt-lane">
-          <span>{route.vehicleCode}</span>
+          <span><Truck route={index} width={34} /> {route.vehicleCode}</span>
           <div>
             {route.returnTime ? <i style={{ width: at(ends[index]), background: routeColor(index) }} /> : null}
             {route.stops.map((stop, position) => (

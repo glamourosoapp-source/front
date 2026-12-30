@@ -12,6 +12,7 @@ import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 import { DeliveryDialog } from "./DeliveryDialog";
 import { DayMap, type DayStop } from "./DayMap";
+import { RouteEmpty, TruckLoading } from "./RouteArt";
 
 const ISSUE_LABEL = {
   no_location: "Sin domicilio ligado: corrige el pedido",
@@ -131,9 +132,9 @@ export function DayOrdersPage() {
               <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
             </div>
           ) : !data ? (
-            <p className="rt-empty">Cargando…</p>
+            <TruckLoading>Cargando pedidos…</TruckLoading>
           ) : orders.length === 0 ? (
-            <p className="rt-empty">{data.orders.length ? "Todos los pedidos están ubicados." : "No hay entregas agendadas para este día."}</p>
+            <RouteEmpty>{data.orders.length ? "Todos los pedidos están ubicados." : "No hay entregas agendadas para este día."}</RouteEmpty>
           ) : (
             orders.map((order) => (
               <OrderRow
