@@ -54,6 +54,6 @@ Solo las de este repo; las que cruzan repos están en el `docs/agents/decisions.
 - Fecha: 2026-12-29
 - Estado: vigente
 - Contexto: La primera versión copiaba el aspecto oscuro de Fleetbase a pantalla completa. El usuario pidió los colores de la marca y ver siempre el panel, aunque sea con el menú colapsado.
-- Decisión: `/dashboard/rutas` usa el layout del panel; al entrar, el menú se colapsa solo (`startsCollapsed` en `Sidebar.tsx`). De Fleetbase queda la distribución: mapa que llena el espacio y tarjetas flotantes. Colores desde los tokens de `globals.css`, clases `rt-*`.
+- Decisión: `/dashboard/rutas` usa el layout del panel; sus secciones son un grupo desplegable del menú, sin menú propio dentro de la pantalla. De Fleetbase queda la distribución: mapa que llena el espacio y tarjetas flotantes. Colores desde los tokens de `globals.css`, clases `rt-*`.
 - Consecuencias: Las pantallas nuevas de Rutas van en `/dashboard/rutas/*`. La atribución de OpenStreetMap debe quedar visible.
 - Fuente: raíz D-024

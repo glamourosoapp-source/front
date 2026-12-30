@@ -99,3 +99,223 @@ export interface ResolveMapsLinkResponse {
   latitude: number;
   longitude: number;
 }
+
+/* ---------- Pedidos del día, flota, tripulación y bodega ---------- */
+
+export const routeDayQuerySchema = z.object({ date: z.string().date("Fecha inválida") });
+
+export interface RouteTimeWindow {
+  start: string;
+  end: string;
+}
+
+export interface RouteDayOrder {
+  id: string;
+  orderNumber: string;
+  routeFolio: number | null;
+  status: string;
+  customerName: string;
+  phone: string | null;
+  address: string;
+  reference: string | null;
+  /** Hora de recibir: la del pedido o, si no tiene, la del domicilio. */
+  window: RouteTimeWindow | null;
+  priority: boolean;
+  containers: number;
+  total: number;
+  /** Lo que el chofer debe cobrar; 0 si ya está pagado. */
+  collect: number;
+  paymentMethod: string | null;
+  locationId: string | null;
+  /** no_location: el pedido no tiene domicilio ligado · lo demás, como en la bandeja · null: listo. */
+  issue: "no_location" | "none" | "changed" | null;
+  point: { latitude: number; longitude: number } | null;
+}
+
+export interface RouteDayResponse {
+  date: string;
+  orders: RouteDayOrder[];
+  /** `stops`: domicilios distintos ya ubicados; dos pedidos al mismo domicilio son una parada. */
+  summary: { orders: number; located: number; stops: number; containers: number };
+}
+
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida");
+const optionalCount = (max: number) => z.number().int("Usa un número entero").min(1, "Debe ser mayor a cero").max(max).nullable();
+
+export const saveRouteDepotSchema = z
+  .object({
+    name: z.string().trim().min(1, "Escribe el nombre").max(80),
+    address: z.string().trim().min(1, "Escribe la dirección").max(300),
+    latitude,
+    longitude,
+    departureTime: clock,
+    returnTime: clock,
+    serviceMinutes: z.number().int().min(1, "Mínimo 1 minuto").max(120, "Máximo 120 minutos"),
+    /** Tiempo extra de manejo por tráfico; el motor calcula con calles vacías. */
+    trafficPercent: z.number().int().min(0).max(300, "Máximo 300 %"),
+  })
+  .refine((depot) => depot.returnTime > depot.departureTime, {
+    path: ["returnTime"],
+    message: "El regreso debe ser después de la salida",
+  });
+
+export const saveRouteVehicleSchema = z.object({
+  code: z.string().trim().min(1, "Escribe el nombre del camión").max(40),
+  plates: z.string().trim().toUpperCase().max(20).nullable(),
+  capacityContainers: z.number().int("Usa un número entero").min(1, "Debe ser mayor a cero").max(2000),
+  capacityBoxes: optionalCount(5000),
+  maxStops: optionalCount(200),
+  isActive: z.boolean(),
+});
+
+/** driver: chofer, usará la app · helper: ayudante. */
+export const ROUTE_CREW_ROLES = ["driver", "helper"] as const;
+
+export const saveRouteCrewMemberSchema = z.object({
+  name: z.string().trim().min(1, "Escribe el nombre").max(120),
+  phone: z.string().trim().max(20).nullable(),
+  role: z.enum(ROUTE_CREW_ROLES),
+  vehicleId: z.string().uuid().nullable(),
+  isActive: z.boolean(),
+});
+
+export type RouteDayQuery = z.infer<typeof routeDayQuerySchema>;
+export type SaveRouteDepotInput = z.infer<typeof saveRouteDepotSchema>;
+export type SaveRouteVehicleInput = z.infer<typeof saveRouteVehicleSchema>;
+export type SaveRouteCrewMemberInput = z.infer<typeof saveRouteCrewMemberSchema>;
+export type RouteDepot = SaveRouteDepotInput;
+export type RouteVehicle = SaveRouteVehicleInput & { id: string };
+export type RouteCrewMember = SaveRouteCrewMemberInput & { id: string };
+
+export interface RouteFleetResponse {
+  depot: RouteDepot | null;
+  vehicles: RouteVehicle[];
+  crew: RouteCrewMember[];
+}
+
+/* ---------- Datos de entrega que el CRM no tenía ---------- */
+
+const optionalText = (max: number) => z.string().trim().max(max).nullable();
+const timeWindow = z
+  .object({ start: clock, end: clock })
+  .refine((window) => window.end > window.start, { path: ["end"], message: "La hora final debe ser después de la inicial" })
+  .nullable();
+
+export const saveRouteDeliverySchema = z.object({
+  /** Solo este pedido. */
+  order: z.object({ window: timeWindow, priority: z.boolean(), driverNote: optionalText(500) }),
+  /** Siempre en este domicilio; nulo si el pedido no tiene domicilio ligado. */
+  location: z
+    .object({
+      window: timeWindow,
+      serviceMinutes: z.number().int().min(1).max(240).nullable(),
+      contactName: optionalText(120),
+      contactPhone: optionalText(20),
+      instructions: optionalText(500),
+    })
+    .nullable(),
+});
+export type RouteDelivery = z.infer<typeof saveRouteDeliverySchema>;
+
+/* ---------- Planes: los pedidos de un día repartidos en camiones ---------- */
+
+const version = z.number().int().min(1);
+const vehicleIds = z.array(z.string().uuid()).min(1, "Elige al menos un camión").max(50);
+
+export const createRoutePlanSchema = z.object({ date: z.string().date("Fecha inválida"), vehicleIds });
+export const optimizeRoutePlanSchema = z.object({ version, vehicleIds });
+export const routePlanVersionSchema = z.object({ version });
+/** El acomodo completo. Una parada que no venga en ninguna ruta queda sin asignar. */
+export const arrangeRoutePlanSchema = z.object({
+  version,
+  routes: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        driverId: z.string().uuid().nullable(),
+        stopIds: z.array(z.string().uuid()).max(300),
+      })
+    )
+    .max(50),
+});
+export type CreateRoutePlanInput = z.infer<typeof createRoutePlanSchema>;
+export type OptimizeRoutePlanInput = z.infer<typeof optimizeRoutePlanSchema>;
+export type ArrangeRoutePlanInput = z.infer<typeof arrangeRoutePlanSchema>;
+export type RoutePlanStatus = "draft" | "approved";
+
+export interface RouteStopOrder {
+  id: string;
+  orderNumber: string;
+  routeFolio: number | null;
+  containers: number;
+  total: number;
+  collect: number;
+  paymentMethod: string | null;
+  note: string | null;
+}
+
+export interface RouteStop {
+  id: string;
+  locationId: string;
+  latitude: number;
+  longitude: number;
+  customerName: string;
+  phone: string | null;
+  address: string;
+  reference: string | null;
+  contact: string | null;
+  instructions: string | null;
+  window: RouteTimeWindow | null;
+  priority: boolean;
+  serviceMinutes: number;
+  containers: number;
+  /** Hora estimada de llegada; nula si no está en una ruta. */
+  arrival: string | null;
+  late: boolean;
+  orders: RouteStopOrder[];
+}
+
+export interface RoutePlanRoute {
+  id: string;
+  vehicleId: string;
+  vehicleCode: string;
+  capacityContainers: number;
+  maxStops: number | null;
+  driverId: string | null;
+  driverName: string | null;
+  containers: number;
+  distanceKm: number;
+  driveMinutes: number;
+  returnTime: string | null;
+  /** Trazo por calles (polyline de precisión 5); nulo si el cálculo fue aproximado. */
+  geometry: string | null;
+  alerts: string[];
+  stops: RouteStop[];
+}
+
+export interface RoutePlan {
+  id: string;
+  date: string;
+  status: RoutePlanStatus;
+  version: number;
+  /** Sin motor de calles: km y horas son estimados en línea recta. */
+  approximate: boolean;
+  depot: RouteDepot;
+  routes: RoutePlanRoute[];
+  unassigned: RouteStop[];
+  /** Pedidos del día que no entran por no estar ubicados. */
+  unlocated: number;
+  /** Lo que cambió en el CRM desde que se armó. */
+  changes: { added: number; removed: number };
+}
+
+export interface RoutePlanSummary {
+  id: string;
+  date: string;
+  status: RoutePlanStatus;
+  trucks: number;
+  stops: number;
+  orders: number;
+  unassigned: number;
+  distanceKm: number;
+}

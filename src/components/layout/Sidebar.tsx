@@ -9,13 +9,16 @@ import {
   Bell,
   Bot,
   Boxes,
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
+  IdCard,
   ListChecks,
   LogOut,
+  MapPin,
   MessageCircle,
   MessageSquareText,
   PackageCheck,
@@ -77,10 +80,21 @@ const sections: NavSection[] = [
       { href: "/dashboard/orders", label: "Pedidos", icon: PackageCheck, module: "orders" },
       // El doble check de lo que salió a repartir: pago y fecha real de entrega.
       { href: "/dashboard/folios", label: "Folios", icon: ListChecks, module: "orderFolios" },
-      { href: "/dashboard/rutas", label: "Rutas", icon: Route, module: "routes" },
       { href: "/dashboard/customers", label: "Clientes", icon: Users, module: "customers" },
       { href: "/dashboard/seguimiento", label: "Seguimiento", icon: PhoneCall, module: "customerFollowup" },
       { href: "/dashboard/products", label: "Catálogo", icon: Boxes, module: "products" },
+    ],
+  },
+  {
+    id: "rutas",
+    label: "Rutas",
+    links: [
+      { href: "/dashboard/rutas/planes", label: "Planes de ruta", icon: Route, module: "routes" },
+      { href: "/dashboard/rutas/pedidos", label: "Pedidos del día", icon: CalendarDays, module: "routes" },
+      { href: "/dashboard/rutas/por-ubicar", label: "Por ubicar", icon: MapPin, module: "routes" },
+      { href: "/dashboard/rutas/flota", label: "Flota", icon: Truck, module: "routes" },
+      { href: "/dashboard/rutas/tripulacion", label: "Tripulación", icon: IdCard, module: "routes" },
+      { href: "/dashboard/rutas/bodega", label: "Bodega y horarios", icon: Warehouse, module: "routes" },
     ],
   },
   {
@@ -210,7 +224,7 @@ function groupHasActive(pathname: string, group: NavGroup) {
 }
 
 /** Secciones que arrancan cerradas y se abren con un clic (o solas, si la pantalla actual vive ahí). */
-const DEFAULT_COLLAPSED_SECTIONS = new Set(["whatsapp-ia", "pos-configuracion", "sistema"]);
+const DEFAULT_COLLAPSED_SECTIONS = new Set(["rutas", "whatsapp-ia", "pos-configuracion", "sistema"]);
 
 function getDefaultOpenSections(pathname: string) {
   const open: Record<string, boolean> = {};
@@ -273,11 +287,6 @@ function isConversationsRoute(pathname: string) {
   return pathname === CONVERSATIONS_PATH || pathname.startsWith(`${CONVERSATIONS_PATH}/`);
 }
 
-/** Pantallas que necesitan el ancho: al entrar, el menú se colapsa (y se puede abrir). */
-function startsCollapsed(pathname: string) {
-  return isConversationsRoute(pathname) || pathname.startsWith("/dashboard/rutas");
-}
-
 function readCollapsedPreference() {
   if (typeof window === "undefined") return false;
   return localStorage.getItem("sidebar-collapsed") === "true";
@@ -304,7 +313,7 @@ export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   const allNavLinks = getAllNavLinks(visibleSections);
   const activeHref = findActiveHref(pathname, allNavLinks);
   // Inbox a 3 columnas: colapsar al entrar da mas ancho util.
-  const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(pathname));
+  const [isCollapsed, setIsCollapsed] = useState(() => isConversationsRoute(pathname));
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     getDefaultOpenSections(pathname),
   );
@@ -313,7 +322,7 @@ export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   );
 
   useEffect(() => {
-    if (startsCollapsed(pathname)) {
+    if (isConversationsRoute(pathname)) {
       setIsCollapsed(true);
       return;
     }
@@ -346,7 +355,7 @@ export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   const handleToggle = () => {
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
-    // En conversaciones y rutas el colapso es automatico al entrar; solo persistimos
+    // En conversaciones el colapso es automatico al entrar; solo persistimos
     // la preferencia del usuario fuera de esa pantalla (o si la fuerza aqui).
     localStorage.setItem("sidebar-collapsed", String(nextState));
   };

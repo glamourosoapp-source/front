@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: grupo en el menú, planes y armado
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Rutas es un grupo desplegable del menú con Planes de ruta, Pedidos del día, Por ubicar, Flota, Tripulación y Bodega y horarios. El plan muestra rutas por color, horario por camión y paradas que se mueven arrastrando o con botones. Revisado en computadora y celular; 29 pruebas en verde.
+- Archivos clave: `src/components/routes/PlanPage.tsx`, `src/components/routes/route-format.ts`, `src/components/layout/Sidebar.tsx`
+- Decisiones: D-007 (actualizada)
+- Pendientes: hoja de ruta imprimible
+
 ## 2026-12-29 — Rutas dentro del panel y con los colores de la marca
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit
