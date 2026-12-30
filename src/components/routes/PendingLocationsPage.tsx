@@ -122,6 +122,12 @@ export function PendingLocationsPage() {
     }
   }, []);
 
+  // Desde Pedidos se llega con el domicilio ya elegido.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("domicilio");
+    if (id) void open(id);
+  }, [open]);
+
   function place(point: Coordinates) {
     if (detail) setDraft({ ...point, source: "manual", suggestion: null });
   }
@@ -189,11 +195,6 @@ export function PendingLocationsPage() {
       />
 
       <header className="rt-bar">
-        <nav className="rt-pill" aria-label="Rutas">
-          <span className="rt-muted">Rutas</span>
-          <span className="rt-muted">›</span>
-          <h1>Por ubicar</h1>
-        </nav>
         <div className="rt-pill">
           {(["pending", "located"] as const).map((value) => (
             <button
@@ -203,7 +204,7 @@ export function PendingLocationsPage() {
               aria-pressed={status === value}
               onClick={() => filter(() => setStatus(value))}
             >
-              {value === "pending" ? "Por ubicar" : "Ubicados"} <b>{data ? data.summary[value] : "—"}</b>
+              {value === "pending" ? "Pendientes" : "Ubicados"} <b>{data ? data.summary[value] : "—"}</b>
             </button>
           ))}
         </div>

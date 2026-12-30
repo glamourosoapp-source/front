@@ -1,7 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents, ZoomControl } from "react-leaflet";
 import type { Coordinates } from "@glamouroso/shared";
@@ -24,15 +24,30 @@ function icon(kind: "draft" | "option" | "old", text: string, selected = false) 
 const DRAFT_ICON = icon("draft", "");
 const OLD_ICON = icon("old", "×");
 
+/** Mapa base de Rutas; la atribución de OpenStreetMap debe quedar visible. */
+export function BaseMap({ children }: { children: ReactNode }) {
+  return (
+    <MapContainer center={GUADALAJARA} zoom={12} zoomControl={false} className="rt-map">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxZoom={19}
+      />
+      <ZoomControl position="bottomleft" />
+      {children}
+    </MapContainer>
+  );
+}
+
 /** Encuadra al abrir otro domicilio; mover el pin no debe quitar la vista. */
-function Frame({ frameKey, points }: { frameKey: string; points: Coordinates[] }) {
+export function Frame({ frameKey, points, bottom = 60 }: { frameKey: string; points: Coordinates[]; bottom?: number }) {
   const map = useMap();
   useEffect(() => {
     if (!points.length) return;
     const wide = window.innerWidth > 900;
     map.fitBounds(L.latLngBounds(points.map((p) => [p.latitude, p.longitude] as L.LatLngTuple)), {
-      paddingTopLeft: [40, 90],
-      paddingBottomRight: wide ? [460, 60] : [40, 60],
+      paddingTopLeft: [40, 40],
+      paddingBottomRight: wide ? [460, bottom] : [40, 60],
       maxZoom: 17,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar de domicilio o pegar un link
@@ -69,13 +84,7 @@ export default function LocationMap(props: Props) {
     [draft, suggestions, stalePoint]
   );
   return (
-    <MapContainer center={GUADALAJARA} zoom={12} zoomControl={false} className="rt-map">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
-      />
-      <ZoomControl position="bottomleft" />
+    <BaseMap>
       <Frame frameKey={frameKey} points={points} />
       {editable ? <ClickToPlace onPlace={onPlace} /> : null}
       {stalePoint ? (
@@ -100,6 +109,6 @@ export default function LocationMap(props: Props) {
           eventHandlers={{ dragend: (event) => onPlace(toPoint((event.target as L.Marker).getLatLng())) }}
         />
       ) : null}
-    </MapContainer>
+    </BaseMap>
   );
 }
