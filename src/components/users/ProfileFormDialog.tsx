@@ -50,6 +50,8 @@ const MODULE_ACTIONS: Partial<Record<PermissionModule, readonly PermissionAction
   // view = ver Folios; update = confirmar entregas (pago y fecha real);
   // delete = cancelar un pedido desde Folios (con motivo).
   orderFolios: ["view", "update", "delete"],
+  // view = ver Rutas; update = ubicar domicilios.
+  routes: ["view", "update"],
   customerFollowup: ["view"],
   posSupervisor: ["view"],
   // view/create = contar y cerrar (supervisor); update = revertir ajustes y ver indicadores (admin).

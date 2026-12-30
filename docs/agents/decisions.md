@@ -49,3 +49,11 @@ Solo las de este repo; las que cruzan repos están en el `docs/agents/decisions.
 - Decisión: `PeriodPicker`, con `DayPicker` y `RangePicker`.
 - Consecuencias: No usar `<input type="date">` en pantallas nuevas.
 - Fuente: 8fa98b6
+
+## D-007 — Rutas vive en /rutas, fuera del panel, y siempre en oscuro
+- Fecha: 2026-12-29
+- Estado: vigente
+- Contexto: Se pidió el aspecto de Fleetbase: el mapa llena la pantalla y los paneles flotan.
+- Decisión: Layout propio con clases `rt-*` en `src/components/routes/routes.css`; Leaflet con el mapa de OpenStreetMap oscurecido por CSS. Usa las mismas versiones de `leaflet` que el Mapa de oportunidad.
+- Consecuencias: No usa `globals.css` ni los filtros del panel. La atribución de OpenStreetMap debe quedar visible.
+- Fuente: raíz D-024

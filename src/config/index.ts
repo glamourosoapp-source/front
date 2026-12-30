@@ -14,6 +14,12 @@ export const config = {
    */
   franchiseModuleEnabled: process.env.NEXT_PUBLIC_FRANCHISE_MODULE_ENABLED === "true",
   /**
+   * Bandera del módulo de rutas (`/rutas`) y su enlace en el sidebar. Apagada
+   * salvo que valga "true"; por ahora solo staging. El Back lleva la suya
+   * (`ROUTES_MODULE_ENABLED`).
+   */
+  routesModuleEnabled: process.env.NEXT_PUBLIC_ROUTES_MODULE_ENABLED === "true",
+  /**
    * Instalador del Conector de impresión.
    *
    * Apunta a la última publicación del repo del conector: esa dirección no
