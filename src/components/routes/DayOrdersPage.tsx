@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Circle } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import type { RouteDayOrder, RouteDayResponse, RouteFleetResponse } from "@glamouroso/shared/schemas/routes";
-import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
+import { DayPicker } from "@/components/pos-admin/PeriodPicker";
 import { businessTimeZone } from "@/lib/business-time";
-import { formatDateOnly, localDateOnly } from "@/lib/format-date-only";
+import { localDateOnly } from "@/lib/format-date-only";
 import { formatMoney } from "@/lib/format-money";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 import { DeliveryDialog } from "./DeliveryDialog";
 import { DayMap, type DayStop } from "./DayMap";
+import { lastRouteDay } from "./route-format";
 import { RouteEmpty, TruckLoading } from "./RouteArt";
 
 const ISSUE_LABEL = {
@@ -24,6 +25,7 @@ const ISSUE_LABEL = {
 export function DayOrdersPage() {
   // Las rutas se preparan un día antes: abre en mañana.
   const [date, setDate] = useState(() => localDateOnly(1, businessTimeZone()));
+  const today = localDateOnly(0, businessTimeZone());
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [data, setData] = useState<RouteDayResponse | null>(null);
   const [fleet, setFleet] = useState<RouteFleetResponse | null>(null);
@@ -92,18 +94,7 @@ export function DayOrdersPage() {
       />
       <aside className="rt-panel">
         <div className="rt-panel-head">
-          <div className="rt-day">
-            <button type="button" className="rt-icon" aria-label="Día anterior" onClick={() => setDate(shiftDateOnly(date, -1))}>
-              <ChevronLeft size={18} />
-            </button>
-            <label>
-              <strong>{formatDateOnly(date, { weekday: "long", day: "numeric", month: "long" })}</strong>
-              <input type="date" value={date} aria-label="Día de entrega" onChange={(event) => event.target.value && setDate(event.target.value)} />
-            </label>
-            <button type="button" className="rt-icon" aria-label="Día siguiente" onClick={() => setDate(shiftDateOnly(date, 1))}>
-              <ChevronRight size={18} />
-            </button>
-          </div>
+          <DayPicker compact label="Día de entrega" value={date} onChange={setDate} today={today} max={lastRouteDay(today)} hint="Toca un día para ver sus entregas." />
           {data ? (
             <p className="rt-muted">
               {data.summary.orders} {data.summary.orders === 1 ? "pedido" : "pedidos"} · {data.summary.stops}{" "}

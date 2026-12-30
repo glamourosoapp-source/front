@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: calendario propio, Flota y Tripulación en tarjetas
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Crear plan y Pedidos del día usan el calendario del panel en vez del del navegador; `DayPicker` acepta `max` para elegir días futuros y `compact` para columnas angostas. Flota y Tripulación llevan resumen arriba (con lo que falta en amarillo) y una tarjeta por camión o persona. Revisado en computadora y celular; 29 pruebas en verde.
+- Archivos clave: `src/components/routes/FleetHead.tsx`, `src/components/pos-admin/PeriodPicker.tsx`
+- Decisiones: Front D-006
+- Pendientes: ninguno
+
 ## 2026-12-29 — Rutas: camiones ilustrados de Glamouroso
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit

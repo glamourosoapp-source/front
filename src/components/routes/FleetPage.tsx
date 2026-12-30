@@ -4,10 +4,10 @@ import { useState, type FormEvent } from "react";
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Switch, TextField,
 } from "@mui/material";
-import { Plus } from "lucide-react";
 import type { RouteVehicle, SaveRouteVehicleInput } from "@glamouroso/shared/schemas/routes";
 import { usePermissions } from "@/lib/permissions";
-import { LoadingScene, RouteEmpty, Truck, TruckLoading } from "./RouteArt";
+import { Avatar, FleetHead } from "./FleetHead";
+import { Truck, TruckLoading } from "./RouteArt";
 import { useFleet, useSave } from "./use-fleet";
 
 /** Rutas → Flota: los camiones y lo que cargan. */
@@ -15,45 +15,65 @@ export function FleetPage() {
   const editable = usePermissions().can("routes", "update");
   const { fleet, error, load } = useFleet();
   const [editing, setEditing] = useState<{ row: RouteVehicle | null } | null>(null);
-  const crewOf = (id: string) =>
-    fleet?.crew.filter((member) => member.isActive && member.vehicleId === id).map((member) => member.name).join(" y ") || "Sin chofer";
+  const crewOf = (id: string) => fleet?.crew.filter((member) => member.isActive && member.vehicleId === id) ?? [];
+  const hasDriver = (id: string) => crewOf(id).some((member) => member.role === "driver");
+  const active = fleet?.vehicles.filter((vehicle) => vehicle.isActive) ?? [];
+  const retired = fleet?.vehicles.filter((vehicle) => !vehicle.isActive) ?? [];
+
+  const card = (vehicle: RouteVehicle) => {
+    const crew = crewOf(vehicle.id);
+    const ready = hasDriver(vehicle.id);
+    return (
+      <button key={vehicle.id} type="button" className="rt-unit" disabled={!editable} onClick={() => setEditing({ row: vehicle })}>
+        <span className="rt-unit-stage"><Truck width={168} off={!vehicle.isActive} /></span>
+        <span className="rt-unit-title">
+          <strong>{vehicle.code}</strong>
+          <span className={`rt-state is-${!vehicle.isActive ? "off" : ready ? "approved" : "draft"}`}>
+            {!vehicle.isActive ? "De baja" : ready ? "Listo" : "Sin chofer"}
+          </span>
+        </span>
+        <span className="rt-facts">
+          <span><b>{vehicle.capacityContainers}</b> bidones</span>
+          {vehicle.capacityBoxes ? <span><b>{vehicle.capacityBoxes}</b> cajas</span> : null}
+          <span>{vehicle.maxStops ? <>Hasta <b>{vehicle.maxStops}</b> paradas</> : "Sin tope de paradas"}</span>
+          {vehicle.plates ? <span>Placas <b>{vehicle.plates}</b></span> : null}
+        </span>
+        {vehicle.isActive ? (
+          <span className="rt-unit-foot">
+            {crew.length ? crew.map((member) => <span key={member.id} className="rt-person"><Avatar name={member.name} /> {member.name}</span>)
+              : <span className="rt-muted">Asígnale chofer en Tripulación</span>}
+          </span>
+        ) : null}
+      </button>
+    );
+  };
 
   return (
     <section className="rt-screen is-page">
-      <article className="rt-card is-wide">
-        <header>
-          <h2><LoadingScene width={150} /> Flota</h2>
-          {editable ? (
-            <button type="button" className="rt-button is-primary" onClick={() => setEditing({ row: null })}><Plus size={15} /> Agregar camión</button>
-          ) : null}
-        </header>
+      <article className="rt-fleet-page">
+        <FleetHead
+          title="Flota"
+          hint="Los camiones que reparten y cuánto carga cada uno."
+          stats={fleet?.vehicles.length ? [
+            { label: "En servicio", value: active.length },
+            { label: "Bidones por salida", value: active.reduce((sum, vehicle) => sum + vehicle.capacityContainers, 0) },
+            { label: "Sin chofer", value: active.filter((vehicle) => !hasDriver(vehicle.id)).length, warn: true },
+          ] : []}
+          action={editable ? { label: "Agregar camión", onClick: () => setEditing({ row: null }) } : null}
+        />
         {error ? (
           <div className="rt-empty">
             <p>{error}</p>
             <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
           </div>
         ) : !fleet ? <TruckLoading>Cargando flota…</TruckLoading> : fleet.vehicles.length === 0 ? (
-          <RouteEmpty>Aún no hay camiones. Agrega el primero con su capacidad en bidones.</RouteEmpty>
-        ) : <div className="rt-fleet">{fleet.vehicles.map((vehicle) => (
-          <button
-            key={vehicle.id}
-            type="button"
-            className={`rt-unit is-${vehicle.isActive ? "ok" : "none"}`}
-            disabled={!editable}
-            onClick={() => setEditing({ row: vehicle })}
-          >
-            <Truck width={170} off={!vehicle.isActive} />
-            <span className="rt-row-top"><strong>{vehicle.code}</strong><span className="rt-folio">{vehicle.plates}</span></span>
-            <span>
-              {[
-                `${vehicle.capacityContainers} bidones`,
-                vehicle.capacityBoxes ? `${vehicle.capacityBoxes} cajas` : null,
-                vehicle.maxStops ? `hasta ${vehicle.maxStops} paradas` : "sin tope de paradas",
-              ].filter(Boolean).join(" · ")}
-            </span>
-            <span className="rt-row-note">{vehicle.isActive ? crewOf(vehicle.id) : "Dado de baja"}</span>
-          </button>
-        ))}</div>}
+          <p className="rt-empty">Aún no hay camiones. Agrega el primero con su capacidad en bidones.</p>
+        ) : (
+          <>
+            <div className="rt-fleet">{active.map(card)}</div>
+            {retired.length ? <><h3>Dados de baja</h3><div className="rt-fleet">{retired.map(card)}</div></> : null}
+          </>
+        )}
       </article>
       {editing ? (
         <VehicleDialog
