@@ -318,6 +318,20 @@ export interface RoutePlan {
   changes: { added: number; removed: number };
 }
 
+/** Un camión del plan en la lista. Van todos, también los que se quedaron sin paradas: su lugar da el color. */
+export interface RoutePlanTruck {
+  id: string;
+  code: string;
+  driverName: string | null;
+  stops: number;
+  containers: number;
+  capacityContainers: number;
+  distanceKm: number;
+  /** Paradas a las que llega después de su horario. */
+  late: number;
+  returnTime: string | null;
+}
+
 export interface RoutePlanSummary {
   id: string;
   date: string;
@@ -328,4 +342,13 @@ export interface RoutePlanSummary {
   orders: number;
   unassigned: number;
   distanceKm: number;
+  departureTime: string;
+  /** Hora límite de regreso a la bodega. */
+  returnLimit: string;
+  /** Lo que los choferes deben cobrar. */
+  collect: number;
+  approvedBy: string | null;
+  routes: RoutePlanTruck[];
+  /** Lo que falta por revisar en el CRM; nulo en los días que ya pasaron. */
+  pending: { added: number; removed: number; unlocated: number } | null;
 }

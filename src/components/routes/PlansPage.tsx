@@ -3,75 +3,95 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
-import type { RoutePlanSummary } from "@glamouroso/shared/schemas/routes";
+import type { RouteDayResponse, RoutePlanSummary } from "@glamouroso/shared/schemas/routes";
 import { businessTimeZone } from "@/lib/business-time";
-import { formatDateOnly, localDateOnly } from "@/lib/format-date-only";
+import { localDateOnly } from "@/lib/format-date-only";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
-import { plural } from "./route-format";
-import { LoadingScene, RouteEmpty, Truck, TruckLoading } from "./RouteArt";
+import { FleetHead } from "./FleetHead";
+import { PlanCard } from "./PlanCard";
+import { planAlerts, plural } from "./route-format";
+import { RouteEmpty, TruckLoading } from "./RouteArt";
 import { TrucksDialog } from "./TrucksDialog";
 
 /** Rutas → Planes: un plan por día de entrega. */
 export function PlansPage() {
   const router = useRouter();
-  const { can } = usePermissions();
+  const editable = usePermissions().can("routes", "update");
   const [plans, setPlans] = useState<RoutePlanSummary[] | null>(null);
+  /** Lo que se entrega mañana, solo si todavía no tiene plan. */
+  const [unplanned, setUnplanned] = useState<RouteDayResponse["summary"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const today = localDateOnly(0, businessTimeZone());
+  const tomorrow = localDateOnly(1, businessTimeZone());
 
   const load = useCallback(async () => {
     try {
-      setPlans(await httpClient.get<RoutePlanSummary[]>("/routes/plans"));
+      const list = await httpClient.get<RoutePlanSummary[]>("/routes/plans");
+      setPlans(list);
       setError(null);
+      if (list.some((plan) => plan.date === tomorrow)) return setUnplanned(null);
+      // Es un aviso: si falla, la lista de planes sigue sirviendo.
+      httpClient.get<RouteDayResponse>("/routes/orders", { date: tomorrow })
+        .then((day) => setUnplanned(day.summary.orders ? day.summary : null))
+        .catch(() => setUnplanned(null));
     } catch (err) {
       setError(getApiErrorMessage(err, "No se pudieron cargar los planes"));
     }
-  }, []);
+  }, [tomorrow]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const upcoming = (plans ?? []).filter((plan) => plan.date >= today).reverse();
+  const past = (plans ?? []).filter((plan) => plan.date < today);
+  const card = (plan: RoutePlanSummary) => (
+    <PlanCard key={plan.id} plan={plan} near={plan.date === today ? "Hoy" : plan.date === tomorrow ? "Mañana" : null} />
+  );
+
   return (
     <section className="rt-screen is-page">
-      <article className="rt-card is-wide">
-        <header>
-          <h2><LoadingScene width={150} /> Planes de ruta</h2>
-          {can("routes", "update") ? (
-            <button type="button" className="rt-button is-primary" onClick={() => setCreating(true)}><Plus size={15} /> Crear plan</button>
-          ) : null}
-        </header>
+      <div className="rt-fleet-page">
+        <FleetHead
+          title="Planes de ruta"
+          hint="Qué camión lleva cada pedido, día por día."
+          stats={plans?.length ? [
+            { label: "Próximas salidas", value: upcoming.length },
+            { label: "Por aprobar", value: upcoming.filter((plan) => plan.status === "draft").length, warn: true },
+            { label: "Con algo por revisar", value: upcoming.filter((plan) => planAlerts(plan).length).length, warn: true },
+          ] : []}
+          action={editable ? { label: "Crear plan", onClick: () => setCreating(true) } : null}
+        />
+        {unplanned ? (
+          <div className="rt-plan-missing">
+            <span>
+              <strong>Mañana aún no tiene plan</strong>
+              {plural(unplanned.orders, "pedido", "pedidos")} · {unplanned.located} ya en el mapa · {plural(unplanned.containers, "bidón", "bidones")}
+            </span>
+            <Link href="/dashboard/rutas/pedidos" className="rt-button">Ver pedidos</Link>
+          </div>
+        ) : null}
         {error ? (
-          <div className="rt-empty">
+          <div className="rt-card rt-empty">
             <p>{error}</p>
             <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
           </div>
         ) : !plans ? <TruckLoading>Cargando planes…</TruckLoading> : plans.length === 0 ? (
           <RouteEmpty>Aún no hay planes. Crea el primero: eliges el día y los camiones, y las rutas se arman solas.</RouteEmpty>
-        ) : plans.map((plan) => (
-          <Link key={plan.id} href={`/dashboard/rutas/planes/${plan.id}`} className={`rt-row is-${plan.status === "approved" ? "ok" : "hint"}`}>
-            <span className="rt-row-top">
-              <strong className="rt-date">{formatDateOnly(plan.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</strong>
-              <span className={`rt-state is-${plan.status}`}>{plan.status === "approved" ? "Aprobado" : "En borrador"}</span>
-            </span>
-            <span>
-              {[
-                plural(plan.trucks, "camión", "camiones"), plural(plan.stops, "parada", "paradas"),
-                plural(plan.orders, "pedido", "pedidos"), `${plan.distanceKm} km`,
-              ].join(" · ")}
-            </span>
-            <span className="rt-convoy" aria-hidden="true">
-              {Array.from({ length: Math.min(plan.trucks, 8) }, (_, index) => <Truck key={index} route={index} width={46} />)}
-            </span>
-            {plan.unassigned ? <span className="rt-row-note"><b>{plural(plan.unassigned, "parada sin asignar", "paradas sin asignar")}</b></span> : null}
-          </Link>
-        ))}
-      </article>
+        ) : (
+          <>
+            {upcoming.length ? <h3>Próximas salidas</h3> : null}
+            {upcoming.map(card)}
+            {past.length ? <h3>Días anteriores</h3> : null}
+            {past.map(card)}
+          </>
+        )}
+      </div>
       {creating ? (
         <TrucksDialog
-          date={localDateOnly(1, businessTimeZone())}
+          date={tomorrow}
           balance={plans?.[0]?.balance ?? "stops"}
           onClose={() => setCreating(false)}
           onDone={(plan) => router.push(`/dashboard/rutas/planes/${plan.id}`)}
