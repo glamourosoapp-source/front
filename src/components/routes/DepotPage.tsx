@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { Coordinates } from "@glamouroso/shared";
 import type { ResolveMapsLinkResponse, RouteDepot, RouteFleetResponse } from "@glamouroso/shared/schemas/routes";
 import { LocationMap } from "./LocationMap";
+import { TruckLoading, Warehouse } from "./RouteArt";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 
@@ -94,6 +95,7 @@ export function DepotPage() {
             <h2>Bodega y horarios</h2>
             <p>De aquí salen los camiones y aquí regresan.</p>
           </div>
+          <Warehouse width={92} />
         </div>
         {state === "ready" ? (
           <form className="rt-form" onSubmit={save}>
@@ -138,7 +140,7 @@ export function DepotPage() {
             ) : null}
           </form>
         ) : (
-          <p className="rt-empty">{state === "loading" ? "Cargando…" : "No se pudo cargar la bodega. Recarga la página."}</p>
+          state === "loading" ? <TruckLoading>Cargando bodega…</TruckLoading> : <p className="rt-empty">No se pudo cargar la bodega. Recarga la página.</p>
         )}
       </aside>
     </section>

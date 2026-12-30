@@ -1,7 +1,10 @@
 /** Colores de ruta: contrastan entre sí, con el mapa y con texto blanco. */
 const COLORS = ["#0077a3", "#c2410c", "#7e22ce", "#15803d", "#be123c", "#262d60", "#92610a", "#475569"];
 
-export const routeColor = (index: number) => COLORS[index % COLORS.length];
+export const routeColorIndex = (index: number) => index % COLORS.length;
+
+/** Cada color tiene su camión en `public/branding/rutas/camion-N.webp`. */
+export const routeColor = (index: number) => COLORS[routeColorIndex(index)];
 
 /** Trazo codificado del motor (polyline de precisión 5) → puntos del mapa. */
 export function decodePolyline(text: string): [number, number][] {

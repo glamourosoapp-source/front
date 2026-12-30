@@ -8,6 +8,7 @@ import {
 import type { RouteBalance, RouteFleetResponse, RoutePlan } from "@glamouroso/shared/schemas/routes";
 import { formatDateOnly } from "@/lib/format-date-only";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
+import { Truck, TruckLoading } from "./RouteArt";
 
 interface Props {
   /** Plan que se vuelve a repartir; sin él, se crea uno nuevo para `date`. */
@@ -69,7 +70,8 @@ export function TrucksDialog({ plan, date: initialDate, balance: initialBalance,
     <Dialog open onClose={() => (busy ? undefined : onClose())} fullWidth maxWidth="xs">
       <form onSubmit={submit}>
         <DialogTitle>{plan ? `Volver a repartir el ${formatDateOnly(plan.date)}` : "Crear plan"}</DialogTitle>
-        <DialogContent sx={{ display: "grid", gap: 1.5, pt: "8px !important" }}>
+        {busy ? <TruckLoading>Buscando el mejor recorrido para cada camión…</TruckLoading> : null}
+        <DialogContent sx={{ display: busy ? "none" : "grid", gap: 1.5, pt: "8px !important" }}>
           {error ? <Alert severity="error">{error}</Alert> : null}
           {plan ? (
             <Alert severity="warning">Se arma de nuevo con los pedidos de este momento y se pierden los cambios hechos a mano.</Alert>
@@ -96,7 +98,12 @@ export function TrucksDialog({ plan, date: initialDate, balance: initialBalance,
                     onChange={(_, on) => setChosen(on ? [...chosen, vehicle.id] : chosen.filter((id) => id !== vehicle.id))}
                   />
                 }
-                label={`${vehicle.code} · ${driverOf(vehicle.id)} · ${vehicle.capacityContainers} bidones`}
+                label={
+                  <span className="rt-truck-option">
+                    <Truck width={58} off={!chosen.includes(vehicle.id)} />
+                    <span><strong>{vehicle.code}</strong><small>{driverOf(vehicle.id)} · {vehicle.capacityContainers} bidones</small></span>
+                  </span>
+                }
               />
             ))}
           </fieldset>

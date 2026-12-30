@@ -4,9 +4,10 @@ import { useState, type FormEvent } from "react";
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Switch, TextField,
 } from "@mui/material";
-import { Plus, IdCard } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { RouteCrewMember, RouteVehicle, SaveRouteCrewMemberInput } from "@glamouroso/shared/schemas/routes";
 import { usePermissions } from "@/lib/permissions";
+import { LoadingScene, RouteEmpty, Truck, TruckLoading } from "./RouteArt";
 import { useFleet, useSave } from "./use-fleet";
 
 /** Rutas → Tripulación: choferes y ayudantes. Los choferes usarán la app de chofer. */
@@ -20,7 +21,7 @@ export function CrewPage() {
     <section className="rt-screen is-page">
       <article className="rt-card is-wide">
         <header>
-          <h2><IdCard size={18} /> Tripulación</h2>
+          <h2><LoadingScene width={150} /> Tripulación</h2>
           {editable ? (
             <button type="button" className="rt-button is-primary" onClick={() => setEditing({ row: null })}><Plus size={15} /> Agregar tripulante</button>
           ) : null}
@@ -30,16 +31,17 @@ export function CrewPage() {
             <p>{error}</p>
             <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
           </div>
-        ) : !fleet ? <p className="rt-empty">Cargando…</p> : fleet.crew.length === 0 ? (
-          <p className="rt-empty">Aún no hay tripulación. Agrega a los choferes y elige el camión que manejan de costumbre.</p>
+        ) : !fleet ? <TruckLoading>Cargando tripulación…</TruckLoading> : fleet.crew.length === 0 ? (
+          <RouteEmpty>Aún no hay tripulación. Agrega a los choferes y elige el camión que manejan de costumbre.</RouteEmpty>
         ) : fleet.crew.map((member) => (
           <button
             key={member.id}
             type="button"
-            className={`rt-row is-${member.isActive ? "ok" : "none"}`}
+            className={`rt-row has-truck is-${member.isActive ? "ok" : "none"}`}
             disabled={!editable}
             onClick={() => setEditing({ row: member })}
           >
+            <Truck width={92} off={!member.isActive || !member.vehicleId} />
             <span className="rt-row-top"><strong>{member.name}</strong><span className="rt-folio">{member.phone}</span></span>
             <span>{member.role === "driver" ? "Chofer" : "Ayudante"}</span>
             <span className="rt-row-note">{member.isActive ? vehicleOf(member.vehicleId) : "Dado de baja"}</span>

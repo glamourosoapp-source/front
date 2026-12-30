@@ -1,4 +1,5 @@
 import type { Coordinates } from "@glamouroso/shared";
+import { DEPOT_IMAGE } from "./depot-image";
 
 export interface MapPin extends Coordinates {
   key: string;
@@ -46,7 +47,7 @@ export function pinSvg({ shape, color, size, text = "", focus }: MapPin): string
     shape === "draft"
       ? `<path d="M${middle} ${size - 1}C${size * 0.3} ${size * 0.72} ${size * 0.16} ${size * 0.55} ${size * 0.16} ${size * 0.37}a${size * 0.34} ${size * 0.34} 0 1 1 ${size * 0.68} 0c0 ${size * 0.18}-${size * 0.14} ${size * 0.35}-${size * 0.34} ${size * 0.6}z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="${middle}" cy="${size * 0.37}" r="${size * 0.13}" fill="#ffe443"/>`
       : shape === "depot"
-        ? `<rect x="1" y="1" width="${size - 2}" height="${size - 2}" rx="${size * 0.28}" fill="${color}" stroke="#fff" stroke-width="2"/>${label(middle, "#262d60")}`
+        ? `<rect x="1" y="1" width="${size - 2}" height="${size - 2}" rx="${size * 0.24}" fill="${color}" stroke="#262d60" stroke-width="2"/><image href="${DEPOT_IMAGE}" x="${size * 0.1}" y="${size * 0.16}" width="${size * 0.8}" height="${size * 0.65}"/>`
         : `${focus ? `<circle cx="${middle}" cy="${middle}" r="${middle}" fill="#ffe443"/>` : ""}<circle cx="${middle}" cy="${middle}" r="${middle - (focus ? 5 : 1)}" fill="${color}" stroke="#fff" stroke-width="2"/>${label(middle, "#fff")}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${body}</svg>`;
 }

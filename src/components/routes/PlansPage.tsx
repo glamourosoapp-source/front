@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Route } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { RoutePlanSummary } from "@glamouroso/shared/schemas/routes";
 import { businessTimeZone } from "@/lib/business-time";
 import { formatDateOnly, localDateOnly } from "@/lib/format-date-only";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 import { plural } from "./route-format";
+import { LoadingScene, RouteEmpty, Truck, TruckLoading } from "./RouteArt";
 import { TrucksDialog } from "./TrucksDialog";
 
 /** Rutas → Planes: un plan por día de entrega. */
@@ -37,7 +38,7 @@ export function PlansPage() {
     <section className="rt-screen is-page">
       <article className="rt-card is-wide">
         <header>
-          <h2><Route size={18} /> Planes de ruta</h2>
+          <h2><LoadingScene width={150} /> Planes de ruta</h2>
           {can("routes", "update") ? (
             <button type="button" className="rt-button is-primary" onClick={() => setCreating(true)}><Plus size={15} /> Crear plan</button>
           ) : null}
@@ -47,8 +48,8 @@ export function PlansPage() {
             <p>{error}</p>
             <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
           </div>
-        ) : !plans ? <p className="rt-empty">Cargando…</p> : plans.length === 0 ? (
-          <p className="rt-empty">Aún no hay planes. Crea el primero: eliges el día y los camiones, y las rutas se arman solas.</p>
+        ) : !plans ? <TruckLoading>Cargando planes…</TruckLoading> : plans.length === 0 ? (
+          <RouteEmpty>Aún no hay planes. Crea el primero: eliges el día y los camiones, y las rutas se arman solas.</RouteEmpty>
         ) : plans.map((plan) => (
           <Link key={plan.id} href={`/dashboard/rutas/planes/${plan.id}`} className={`rt-row is-${plan.status === "approved" ? "ok" : "hint"}`}>
             <span className="rt-row-top">
@@ -60,6 +61,9 @@ export function PlansPage() {
                 plural(plan.trucks, "camión", "camiones"), plural(plan.stops, "parada", "paradas"),
                 plural(plan.orders, "pedido", "pedidos"), `${plan.distanceKm} km`,
               ].join(" · ")}
+            </span>
+            <span className="rt-convoy" aria-hidden="true">
+              {Array.from({ length: Math.min(plan.trucks, 8) }, (_, index) => <Truck key={index} route={index} width={46} />)}
             </span>
             {plan.unassigned ? <span className="rt-row-note"><b>{plural(plan.unassigned, "parada sin asignar", "paradas sin asignar")}</b></span> : null}
           </Link>
