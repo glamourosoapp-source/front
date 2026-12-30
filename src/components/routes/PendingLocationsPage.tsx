@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, MapPin, Search, X } from "lucide-react";
 import { toast } from "sonner";
@@ -17,9 +16,9 @@ import type {
 import { formatDateOnly } from "@/lib/format-date-only";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
+import { LocationMap } from "./LocationMap";
 
-const LocationMap = dynamic(() => import("./LocationMap"), { ssr: false, loading: () => <div className="rt-map" /> });
-
+const NONE: never[] = [];
 const PAGE_SIZE = 50;
 /** Al centro: arriba a la derecha taparía el nombre del cliente. */
 const TOAST = { position: "top-center" } as const;
@@ -128,9 +127,9 @@ export function PendingLocationsPage() {
     if (id) void open(id);
   }, [open]);
 
-  function place(point: Coordinates) {
-    if (detail) setDraft({ ...point, source: "manual", suggestion: null });
-  }
+  // Estables: si cambiaran en cada tecleo, el mapa volvería a dibujar los pines.
+  const place = useCallback((point: Coordinates) => setDraft({ ...point, source: "manual", suggestion: null }), []);
+  const choose = useCallback((suggestion: RouteLocationSuggestion) => setDraft(draftFrom(suggestion)), []);
 
   async function readLink(url: string) {
     if (!url.trim()) return;
@@ -187,11 +186,11 @@ export function PendingLocationsPage() {
         frameKey={`${selectedId}-${frame}`}
         draft={draft}
         stalePoint={detail?.pendingReason === "changed" ? detail.point : null}
-        suggestions={detail?.suggestions ?? []}
+        suggestions={detail?.suggestions ?? NONE}
         selectedKey={draft?.suggestion?.key ?? null}
         editable={editable && Boolean(detail)}
         onPlace={place}
-        onSelect={(suggestion) => setDraft(draftFrom(suggestion))}
+        onSelect={choose}
       />
 
       <header className="rt-bar">

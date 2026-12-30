@@ -54,6 +54,14 @@ Solo las de este repo; las que cruzan repos están en el `docs/agents/decisions.
 - Fecha: 2026-12-29
 - Estado: vigente
 - Contexto: La primera versión copiaba el aspecto oscuro de Fleetbase a pantalla completa. El usuario pidió los colores de la marca y ver siempre el panel, aunque sea con el menú colapsado.
-- Decisión: `/dashboard/rutas` usa el layout del panel; sus secciones son un grupo desplegable del menú, sin menú propio dentro de la pantalla. De Fleetbase queda la distribución: mapa que llena el espacio y tarjetas flotantes. Colores desde los tokens de `globals.css`, clases `rt-*`.
-- Consecuencias: Las pantallas nuevas de Rutas van en `/dashboard/rutas/*`. La atribución de OpenStreetMap debe quedar visible.
+- Decisión: `/dashboard/rutas` usa el layout del panel; sus secciones son un grupo desplegable del menú, sin menú propio dentro de la pantalla. De Fleetbase queda la distribución: mapa grande con panel a un lado. Colores desde los tokens de `globals.css`, clases `rt-*`.
+- Consecuencias: Las pantallas nuevas de Rutas van en `/dashboard/rutas/*`. Nada tapa el mapa: los créditos de Google y OpenStreetMap deben verse.
 - Fuente: raíz D-024
+
+## D-008 — Mapa de Google en Rutas, con OpenStreetMap de respaldo
+- Fecha: 2026-12-29
+- Estado: vigente
+- Contexto: El usuario pidió el mapa de Google. Sus tiempos con tráfico solo pueden verse sobre su mapa.
+- Decisión: `MapView` usa Google si `NEXT_PUBLIC_GOOGLE_MAPS_KEY` funciona y OpenStreetMap si falta o falla. Las dos vistas reciben los mismos pines y líneas. Sin dependencias nuevas.
+- Consecuencias: «Ver con tráfico» solo sale con el mapa de Google. La clave es visible en el navegador: se limita a nuestros dominios y a Maps JavaScript API. Pines y funciones que recibe el mapa deben ser estables (`useMemo`, `useCallback`) o se redibujan en cada tecleo.
+- Fuente: petición del usuario; Back D-011

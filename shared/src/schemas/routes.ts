@@ -300,6 +300,10 @@ export interface RoutePlan {
   version: number;
   /** Sin motor de calles: km y horas son estimados en línea recta. */
   approximate: boolean;
+  /** Hay clave de Google para consultar el tráfico. */
+  trafficAvailable: boolean;
+  /** Estas horas traen el tráfico de Google: se enseñan solo sobre su mapa y no se guardan. */
+  liveTraffic: boolean;
   depot: RouteDepot;
   routes: RoutePlanRoute[];
   unassigned: RouteStop[];

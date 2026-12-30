@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: mapa de Google y horas con tráfico
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Las pantallas de Rutas pueden usar el mapa de Google y pasan solas a OpenStreetMap si no hay clave o no sirve. Botón «Ver con tráfico» en el plan. El panel ya no tapa el mapa. Revisado en computadora con Google sin clave, con clave inválida y con tráfico simulado; 29 pruebas en verde.
+- Archivos clave: `src/components/routes/MapView.tsx`, `src/components/routes/google-maps.ts`, `src/components/routes/PlanPage.tsx`
+- Decisiones: D-008
+- Pendientes: `NEXT_PUBLIC_GOOGLE_MAPS_KEY` en staging. TODO(humano)
+
 ## 2026-12-29 — Rutas: grupo en el menú, planes y armado
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit
