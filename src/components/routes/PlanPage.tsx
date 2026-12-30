@@ -1,9 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, GripVertical, RefreshCw, Shuffle, TriangleAlert, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, CarFront, Check, ChevronDown, GripVertical, RefreshCw, Shuffle, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import type { RouteCrewMember, RouteFleetResponse, RoutePlan, RoutePlanRoute, RouteStop } from "@glamouroso/shared/schemas/routes";
 import { formatDateOnly } from "@/lib/format-date-only";
@@ -11,11 +10,12 @@ import { formatMoney } from "@/lib/format-money";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 import { DeliveryDialog } from "./DeliveryDialog";
+import { useMapProvider } from "./google-maps";
+import { PlanMap } from "./PlanMap";
 import { PlanTimeline } from "./PlanTimeline";
 import { duration, moveStop, plural, routeColor, type Arrangement } from "./route-format";
 import { TrucksDialog } from "./TrucksDialog";
 
-const PlanMap = dynamic(() => import("./PlanMap"), { ssr: false, loading: () => <div className="rt-map" /> });
 const TOAST = { position: "top-center" } as const;
 
 const toArrangement = (plan: RoutePlan): Arrangement =>
@@ -33,6 +33,7 @@ export function PlanPage({ id }: { id: string }) {
   const [repeating, setRepeating] = useState(false);
   const [editing, setEditing] = useState<{ orderId: string; customerName: string } | null>(null);
   const dragged = useRef<string | null>(null);
+  const provider = useMapProvider();
 
   const load = useCallback(async () => {
     try {
@@ -51,6 +52,17 @@ export function PlanPage({ id }: { id: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Los tiempos de Google no pueden verse junto a otro mapa: si el suyo falla, vuelven las estimadas.
+  const wrongMap = plan?.liveTraffic && provider !== "google";
+  useEffect(() => {
+    if (wrongMap) void load();
+  }, [wrongMap, load]);
+
+  const select = useCallback((stop: string, route: string | null) => {
+    setRouteId(route);
+    setStopId((current) => (current === stop ? null : stop));
+  }, []);
 
   useEffect(() => {
     if (stopId) document.querySelector(`[data-stop="${stopId}"]`)?.scrollIntoView({ block: "nearest" });
@@ -90,10 +102,6 @@ export function PlanPage({ id }: { id: string }) {
   const move = (stop: string, route: string | null, before: string | null = null) => {
     if (stop === before) return;
     void arrange(moveStop(toArrangement(plan), stop, route, before));
-  };
-  const select = (stop: string, route: string | null) => {
-    setRouteId(route);
-    setStopId(stop === stopId ? null : stop);
   };
   const drop = (route: string | null, before: string | null = null) => {
     const stop = dragged.current;
@@ -148,6 +156,7 @@ export function PlanPage({ id }: { id: string }) {
             ) : null}
           </p>
           {plan.approximate ? <p className="rt-warning">Km y horas aproximados: se calcularon en línea recta, sin el mapa de calles.</p> : null}
+          {plan.liveTraffic ? <p className="rt-note">Horas con el tráfico que Google espera ese día. Al cambiar algo, vuelve a consultarlo.</p> : null}
           {added || removed ? (
             <div className="rt-warning rt-change">
               <span>
@@ -160,6 +169,14 @@ export function PlanPage({ id }: { id: string }) {
           ) : null}
           {can("routes", "update") ? (
             <div className="rt-actions">
+              {plan.trafficAvailable && provider === "google" && !plan.liveTraffic ? (
+                <button
+                  type="button" className="rt-button" disabled={busy}
+                  onClick={() => void run(() => httpClient.post<RoutePlan>(`/routes/plans/${id}/traffic`), "Horas actualizadas con el tráfico")}
+                >
+                  <CarFront size={15} /> Ver con tráfico
+                </button>
+              ) : null}
               {editable ? (
                 <>
                   <button type="button" className="rt-button is-primary" disabled={busy} onClick={() => void step("approve", "Plan aprobado")}>

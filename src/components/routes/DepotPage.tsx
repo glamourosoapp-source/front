@@ -1,14 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { Coordinates } from "@glamouroso/shared";
 import type { ResolveMapsLinkResponse, RouteDepot, RouteFleetResponse } from "@glamouroso/shared/schemas/routes";
+import { LocationMap } from "./LocationMap";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 
-const LocationMap = dynamic(() => import("./LocationMap"), { ssr: false, loading: () => <div className="rt-map" /> });
+const NONE: never[] = [];
+const ignore = () => undefined;
 const TOAST = { position: "top-center" } as const;
 
 /** Rutas → Bodega: de dónde salen los camiones y en qué horario. */
@@ -81,11 +82,11 @@ export function DepotPage() {
         frameKey={String(frame)}
         draft={point}
         stalePoint={null}
-        suggestions={[]}
+        suggestions={NONE}
         selectedKey={null}
         editable={editable && state === "ready"}
         onPlace={setPoint}
-        onSelect={() => undefined}
+        onSelect={ignore}
       />
       <aside className="rt-panel">
         <div className="rt-panel-head rt-detail-head">

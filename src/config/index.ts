@@ -20,6 +20,11 @@ export const config = {
    */
   routesModuleEnabled: process.env.NEXT_PUBLIC_ROUTES_MODULE_ENABLED === "true",
   /**
+   * Clave de Google Maps para el navegador. Es visible por diseño: en Google Cloud se
+   * limita a nuestros dominios y a Maps JavaScript API. Vacía, Rutas usa OpenStreetMap.
+   */
+  googleMapsKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY?.trim() || "",
+  /**
    * Instalador del Conector de impresión.
    *
    * Apunta a la última publicación del repo del conector: esa dirección no

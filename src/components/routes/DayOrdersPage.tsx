@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Circle } from "lucide-react";
@@ -12,9 +11,7 @@ import { formatMoney } from "@/lib/format-money";
 import { usePermissions } from "@/lib/permissions";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
 import { DeliveryDialog } from "./DeliveryDialog";
-import type { DayStop } from "./DayMap";
-
-const DayMap = dynamic(() => import("./DayMap"), { ssr: false, loading: () => <div className="rt-map" /> });
+import { DayMap, type DayStop } from "./DayMap";
 
 const ISSUE_LABEL = {
   no_location: "Sin domicilio ligado: corrige el pedido",
@@ -72,6 +69,11 @@ export function DayOrdersPage() {
     if (selectedId) document.querySelector(`[data-location="${selectedId}"]`)?.scrollIntoView({ block: "nearest" });
   }, [selectedId]);
 
+  const selectOnMap = useCallback((id: string) => {
+    setOnlyMissing(false);
+    setSelectedId(id);
+  }, []);
+
   const missing = data ? data.summary.orders - data.summary.located : 0;
   // Primero lo que hay que resolver; lo demás ya viene por folio.
   const orders = (data?.orders ?? [])
@@ -85,10 +87,7 @@ export function DayOrdersPage() {
         stops={stops}
         depot={fleet?.depot ?? null}
         selectedId={selectedId}
-        onSelect={(id) => {
-          setOnlyMissing(false);
-          setSelectedId(id);
-        }}
+        onSelect={selectOnMap}
       />
       <aside className="rt-panel">
         <div className="rt-panel-head">
