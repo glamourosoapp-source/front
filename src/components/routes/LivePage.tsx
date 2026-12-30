@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, TriangleAlert } from "lucide-react";
 import type { RouteLiveDay, RouteLiveStop, RouteLiveTruck } from "@glamouroso/shared/schemas/routes";
 import { DayPicker } from "@/components/pos-admin/PeriodPicker";
@@ -13,6 +13,7 @@ import { STOP_STATE, countStates, nextStop, stopTime, truckStatus } from "./live
 import { PlanTimeline } from "./PlanTimeline";
 import { plural } from "./route-format";
 import { RouteEmpty, Truck, TruckLoading } from "./RouteArt";
+import { StopReports } from "./StopReports";
 
 const REFRESH_MS = 20_000;
 const TALLY = ["pending", "delivered", "partial", "failed"] as const;
@@ -124,6 +125,7 @@ export function LivePage() {
           {day.routes.map((route, index) => (
             <TruckRow
               key={route.id}
+              planId={day.planId}
               truck={route}
               index={index}
               open={route.id === routeId}
@@ -142,6 +144,7 @@ export function LivePage() {
 }
 
 interface TruckRowProps {
+  planId: string;
   truck: RouteLiveTruck;
   index: number;
   open: boolean;
@@ -150,7 +153,7 @@ interface TruckRowProps {
   onStop: (stopId: string) => void;
 }
 
-function TruckRow({ truck, index, open, stopId, onToggle, onStop }: TruckRowProps) {
+function TruckRow({ planId, truck, index, open, stopId, onToggle, onStop }: TruckRowProps) {
   const done = truck.stops.filter((stop) => stop.state !== "pending" && stop.state !== "visited");
   const next = nextStop(truck);
   return (
@@ -171,7 +174,8 @@ function TruckRow({ truck, index, open, stopId, onToggle, onStop }: TruckRowProp
       {open ? truck.stops.map((stop, position) => {
         const { label, color, symbol } = STOP_STATE[stop.state];
         return (
-          <button key={stop.id} type="button" className={`rt-live-stop${stop.id === stopId ? " is-selected" : ""}`} onClick={() => onStop(stop.id)}>
+          <Fragment key={stop.id}>
+          <button type="button" className={`rt-live-stop${stop.id === stopId ? " is-selected" : ""}`} onClick={() => onStop(stop.id)}>
             <b style={{ background: color }}>{symbol || position + 1}</b>
             <span>
               <strong>{stop.customerName}</strong>
@@ -179,6 +183,8 @@ function TruckRow({ truck, index, open, stopId, onToggle, onStop }: TruckRowProp
             </span>
             <time>{stop.at || stop.state === "pending" ? stopTime(stop) : ""}<small>{stop.at ? `plan ${stop.arrival}` : stop.eta ? "estimada" : stop.state === "pending" ? "plan" : "Folios"}</small></time>
           </button>
+          {stop.id === stopId && stop.at ? <StopReports planId={planId} locationId={stop.locationId} version={`${stop.state}${stop.at}`} /> : null}
+          </Fragment>
         );
       }) : null}
     </section>

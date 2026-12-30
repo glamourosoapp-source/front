@@ -6,14 +6,18 @@ import {
 } from "@mui/material";
 import type { RouteCrewMember, RouteVehicle, SaveRouteCrewMemberInput } from "@glamouroso/shared/schemas/routes";
 import { usePermissions } from "@/lib/permissions";
+import type { DriverDevice } from "@glamouroso/shared/schemas/driver";
+import { DriverAccess, deviceLabel, useDriverDevices } from "./DriverAccess";
 import { Avatar, FleetHead } from "./FleetHead";
 import { Truck, TruckLoading } from "./RouteArt";
 import { useFleet, useSave } from "./use-fleet";
 
-/** Rutas → Tripulación: choferes y ayudantes. Los choferes usarán la app de chofer. */
+/** Rutas → Tripulación: choferes y ayudantes. Aquí se da y se quita el acceso a la app de chofer. */
 export function CrewPage() {
   const editable = usePermissions().can("routes", "update");
   const { fleet, error, load } = useFleet();
+  const { devices, load: loadDevices } = useDriverDevices();
+  const deviceOf = (id: string) => devices?.find((device) => device.driverId === id);
   const [editing, setEditing] = useState<{ row: RouteCrewMember | null } | null>(null);
   const vehicleOf = (id: string | null) => fleet?.vehicles.find((vehicle) => vehicle.id === id);
   const active = fleet?.crew.filter((member) => member.isActive) ?? [];
@@ -21,6 +25,7 @@ export function CrewPage() {
 
   const card = (member: RouteCrewMember) => {
     const vehicle = vehicleOf(member.vehicleId);
+    const device = deviceOf(member.id);
     return (
       <button key={member.id} type="button" className={`rt-unit is-person${member.isActive ? "" : " is-off"}`} disabled={!editable} onClick={() => setEditing({ row: member })}>
         <span className="rt-member">
@@ -28,6 +33,7 @@ export function CrewPage() {
           <span>
             <strong>{member.name}</strong>
             <span className="rt-muted">{member.role === "driver" ? "Chofer" : "Ayudante"} · {member.phone || "sin teléfono"}</span>
+            {device ? <span className="rt-muted">{deviceLabel(device)}</span> : null}
           </span>
         </span>
         <span className="rt-unit-foot">
@@ -69,8 +75,12 @@ export function CrewPage() {
         <CrewDialog
           row={editing.row}
           vehicles={fleet?.vehicles ?? []}
+          device={editing.row ? deviceOf(editing.row.id) : undefined}
+          onAccess={() => void loadDevices()}
           onClose={(saved) => {
             setEditing(null);
+            // Quizá el chofer ya entró con el código que se le dio.
+            void loadDevices();
             if (saved) void load();
           }}
         />
@@ -79,7 +89,15 @@ export function CrewPage() {
   );
 }
 
-function CrewDialog({ row, vehicles, onClose }: { row: RouteCrewMember | null; vehicles: RouteVehicle[]; onClose: (saved: boolean) => void }) {
+interface CrewDialogProps {
+  row: RouteCrewMember | null;
+  vehicles: RouteVehicle[];
+  device: DriverDevice | undefined;
+  onAccess: () => void;
+  onClose: (saved: boolean) => void;
+}
+
+function CrewDialog({ row, vehicles, device, onAccess, onClose }: CrewDialogProps) {
   const [name, setName] = useState(row?.name ?? "");
   const [phone, setPhone] = useState(row?.phone ?? "");
   const [role, setRole] = useState<RouteCrewMember["role"]>(row?.role ?? "driver");
@@ -109,6 +127,7 @@ function CrewDialog({ row, vehicles, onClose }: { row: RouteCrewMember | null; v
             ))}
           </TextField>
           {row ? <FormControlLabel control={<Switch checked={isActive} onChange={(_, value) => setActive(value)} />} label="Trabajando" /> : null}
+          {row?.role === "driver" && row.isActive ? <DriverAccess driverId={row.id} device={device} onChange={onAccess} /> : null}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => onClose(false)} disabled={busy}>Cancelar</Button>

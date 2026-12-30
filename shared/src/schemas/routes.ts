@@ -102,6 +102,8 @@ export interface ResolveMapsLinkResponse {
 
 /* ---------- Pedidos del día, flota, tripulación y bodega ---------- */
 
+export const routeStopParamsSchema = z.object({ id: z.string().uuid(), locationId: z.string().uuid() });
+
 export const routeDayQuerySchema = z.object({ date: z.string().date("Fecha inválida") });
 
 export interface RouteTimeWindow {
