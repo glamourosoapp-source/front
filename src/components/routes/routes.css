@@ -67,7 +67,7 @@
 @media (prefers-reduced-motion: reduce) { .rt-road, .rt-road .rt-truck { animation: none; } }
 /* Flota y Tripulación: resumen arriba y una tarjeta por camión o persona. */
 .rt-fleet-page { display: grid; gap: 16px; max-width: 1120px; margin: 0 auto; }
-.rt-hero { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 24px; padding: 20px 24px 0; border: 1px solid var(--rt-line); border-radius: 16px; background: linear-gradient(180deg, var(--soft-blue), var(--rt-panel) 75%); overflow: hidden; }
+.rt-hero { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 24px; padding: 20px 24px 0; border: 1px solid var(--rt-line); border-radius: 16px; background: var(--rt-panel); overflow: hidden; }
 .rt-hero > div { display: grid; gap: 8px; justify-items: start; align-self: center; }
 .rt-hero h2 { font-size: 26px; line-height: 1.15; }
 .rt-hero p { color: var(--rt-muted); font-size: 14px; }
