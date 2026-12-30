@@ -51,7 +51,6 @@ const toPoint = (latLng: L.LatLng): Coordinates => ({
 });
 
 interface Props {
-  dark: boolean;
   frameKey: string;
   draft: Coordinates | null;
   /** Punto anterior, guardado con otra dirección. */
@@ -64,13 +63,13 @@ interface Props {
 }
 
 export default function LocationMap(props: Props) {
-  const { dark, frameKey, draft, stalePoint, suggestions, selectedKey, editable, onPlace, onSelect } = props;
+  const { frameKey, draft, stalePoint, suggestions, selectedKey, editable, onPlace, onSelect } = props;
   const points = useMemo(
     () => [...(draft ? [draft] : []), ...(draft ? [] : [...suggestions, ...(stalePoint ? [stalePoint] : [])])],
     [draft, suggestions, stalePoint]
   );
   return (
-    <MapContainer center={GUADALAJARA} zoom={12} zoomControl={false} className={`rt-map${dark ? " is-dark" : ""}`}>
+    <MapContainer center={GUADALAJARA} zoom={12} zoomControl={false} className="rt-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
