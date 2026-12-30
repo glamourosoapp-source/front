@@ -76,7 +76,7 @@ const sections: NavSection[] = [
       { href: "/dashboard/orders", label: "Pedidos", icon: PackageCheck, module: "orders" },
       // El doble check de lo que salió a repartir: pago y fecha real de entrega.
       { href: "/dashboard/folios", label: "Folios", icon: ListChecks, module: "orderFolios" },
-      { href: "/rutas", label: "Rutas", icon: Route, module: "routes" },
+      { href: "/dashboard/rutas", label: "Rutas", icon: Route, module: "routes" },
       { href: "/dashboard/customers", label: "Clientes", icon: Users, module: "customers" },
       { href: "/dashboard/seguimiento", label: "Seguimiento", icon: PhoneCall, module: "customerFollowup" },
       { href: "/dashboard/products", label: "Catálogo", icon: Boxes, module: "products" },
@@ -265,6 +265,11 @@ function isConversationsRoute(pathname: string) {
   return pathname === CONVERSATIONS_PATH || pathname.startsWith(`${CONVERSATIONS_PATH}/`);
 }
 
+/** Pantallas que necesitan el ancho: al entrar, el menú se colapsa (y se puede abrir). */
+function startsCollapsed(pathname: string) {
+  return isConversationsRoute(pathname) || pathname.startsWith("/dashboard/rutas");
+}
+
 function readCollapsedPreference() {
   if (typeof window === "undefined") return false;
   return localStorage.getItem("sidebar-collapsed") === "true";
@@ -291,7 +296,7 @@ export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   const allNavLinks = getAllNavLinks(visibleSections);
   const activeHref = findActiveHref(pathname, allNavLinks);
   // Inbox a 3 columnas: colapsar al entrar da mas ancho util.
-  const [isCollapsed, setIsCollapsed] = useState(() => isConversationsRoute(pathname));
+  const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(pathname));
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     getDefaultOpenSections(pathname),
   );
@@ -300,7 +305,7 @@ export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   );
 
   useEffect(() => {
-    if (isConversationsRoute(pathname)) {
+    if (startsCollapsed(pathname)) {
       setIsCollapsed(true);
       return;
     }
@@ -333,7 +338,7 @@ export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   const handleToggle = () => {
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
-    // En conversaciones el colapso es automatico al entrar; solo persistimos
+    // En conversaciones y rutas el colapso es automatico al entrar; solo persistimos
     // la preferencia del usuario fuera de esa pantalla (o si la fuerza aqui).
     localStorage.setItem("sidebar-collapsed", String(nextState));
   };

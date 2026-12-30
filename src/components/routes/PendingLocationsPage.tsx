@@ -1,9 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, MapPin, Moon, Search, Sun, X } from "lucide-react";
+import { ExternalLink, MapPin, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Coordinates } from "@glamouroso/shared";
 import type {
@@ -70,7 +69,6 @@ export function PendingLocationsPage() {
   const [frame, setFrame] = useState(0);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dark, setDark] = useState(true);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -178,9 +176,8 @@ export function PendingLocationsPage() {
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <main className="rt-screen">
+    <section className="rt-screen">
       <LocationMap
-        dark={dark}
         frameKey={`${selectedId}-${frame}`}
         draft={draft}
         stalePoint={detail?.pendingReason === "changed" ? detail.point : null}
@@ -193,9 +190,6 @@ export function PendingLocationsPage() {
 
       <header className="rt-bar">
         <nav className="rt-pill" aria-label="Rutas">
-          <Link href="/dashboard" className="rt-icon" aria-label="Volver al panel" title="Volver al panel">
-            <ArrowLeft size={16} />
-          </Link>
           <span className="rt-muted">Rutas</span>
           <span className="rt-muted">›</span>
           <h1>Por ubicar</h1>
@@ -212,15 +206,6 @@ export function PendingLocationsPage() {
               {value === "pending" ? "Por ubicar" : "Ubicados"} <b>{data ? data.summary[value] : "—"}</b>
             </button>
           ))}
-          <button
-            type="button"
-            className="rt-icon"
-            onClick={() => setDark((v) => !v)}
-            aria-label={dark ? "Mapa claro" : "Mapa oscuro"}
-            title={dark ? "Mapa claro" : "Mapa oscuro"}
-          >
-            {dark ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
         </div>
       </header>
 
@@ -301,7 +286,7 @@ export function PendingLocationsPage() {
           </>
         )}
       </aside>
-    </main>
+    </section>
   );
 }
 

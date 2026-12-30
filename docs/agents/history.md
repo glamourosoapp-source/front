@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas dentro del panel y con los colores de la marca
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: A petición del usuario, Rutas pasó del aspecto oscuro de Fleetbase a los colores de Glamouroso y se movió de `/rutas` a `/dashboard/rutas`, dentro del panel, con el menú colapsado al entrar. Banderas prendidas solo en staging.
+- Archivos clave: `src/app/dashboard/rutas/`, `src/components/routes/routes.css`, `src/components/layout/Sidebar.tsx`
+- Decisiones: D-007 (reescrita)
+- Pendientes: ninguno
+
 ## 2026-12-29 — Rutas: bandeja Por ubicar
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit

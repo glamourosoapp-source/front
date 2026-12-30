@@ -50,10 +50,10 @@ Solo las de este repo; las que cruzan repos están en el `docs/agents/decisions.
 - Consecuencias: No usar `<input type="date">` en pantallas nuevas.
 - Fuente: 8fa98b6
 
-## D-007 — Rutas vive en /rutas, fuera del panel, y siempre en oscuro
+## D-007 — Rutas vive dentro del panel y con los colores de Glamouroso
 - Fecha: 2026-12-29
 - Estado: vigente
-- Contexto: Se pidió el aspecto de Fleetbase: el mapa llena la pantalla y los paneles flotan.
-- Decisión: Layout propio con clases `rt-*` en `src/components/routes/routes.css`; Leaflet con el mapa de OpenStreetMap oscurecido por CSS. Usa las mismas versiones de `leaflet` que el Mapa de oportunidad.
-- Consecuencias: No usa `globals.css` ni los filtros del panel. La atribución de OpenStreetMap debe quedar visible.
+- Contexto: La primera versión copiaba el aspecto oscuro de Fleetbase a pantalla completa. El usuario pidió los colores de la marca y ver siempre el panel, aunque sea con el menú colapsado.
+- Decisión: `/dashboard/rutas` usa el layout del panel; al entrar, el menú se colapsa solo (`startsCollapsed` en `Sidebar.tsx`). De Fleetbase queda la distribución: mapa que llena el espacio y tarjetas flotantes. Colores desde los tokens de `globals.css`, clases `rt-*`.
+- Consecuencias: Las pantallas nuevas de Rutas van en `/dashboard/rutas/*`. La atribución de OpenStreetMap debe quedar visible.
 - Fuente: raíz D-024

@@ -7,7 +7,7 @@ import "@/components/routes/routes.css";
 
 export const metadata: Metadata = { title: "Glamouroso · Rutas" };
 
-/** Rutas vive fuera de `/dashboard`: el mapa ocupa toda la pantalla. */
+/** Dentro del panel: el menú sigue a la vista y el mapa llena el resto. */
 export default function RutasLayout({ children }: { children: ReactNode }) {
   if (!config.routesModuleEnabled) notFound();
   return <RoutesShell>{children}</RoutesShell>;
