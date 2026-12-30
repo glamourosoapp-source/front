@@ -37,6 +37,7 @@ import {
   Factory,
   Handshake,
   ReceiptText,
+  Navigation,
   Route,
   FileSpreadsheet,
   Tags,
@@ -89,6 +90,7 @@ const sections: NavSection[] = [
     id: "rutas",
     label: "Rutas",
     links: [
+      { href: "/dashboard/rutas/en-vivo", label: "En vivo", icon: Navigation, module: "routes" },
       { href: "/dashboard/rutas/planes", label: "Planes de ruta", icon: Route, module: "routes" },
       { href: "/dashboard/rutas/pedidos", label: "Pedidos del día", icon: CalendarDays, module: "routes" },
       { href: "/dashboard/rutas/por-ubicar", label: "Por ubicar", icon: MapPin, module: "routes" },

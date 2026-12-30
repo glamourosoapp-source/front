@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: pantalla En vivo
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: pantalla Rutas → En vivo: mapa con camiones, recorrido y paradas por estado, horario con la hora actual y detalle por camión. Se actualiza cada 20 segundos. `PlanTimeline` ahora sirve también para En vivo. Probada con recorridos simulados en computadora y celular.
+- Archivos clave: `src/components/routes/LivePage.tsx`, `src/components/routes/LiveMap.tsx`, `src/components/routes/live-format.ts`
+- Decisiones: ninguna
+- Pendientes: la app de chofer debe mandar posiciones y resultados; borrar posiciones a los 30 días
+
 ## 2026-12-29 — Rutas: análisis de flota
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit
