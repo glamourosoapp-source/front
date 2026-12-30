@@ -217,6 +217,45 @@ export const saveRouteDeliverySchema = z.object({
 });
 export type RouteDelivery = z.infer<typeof saveRouteDeliverySchema>;
 
+/* ---------- En vivo ---------- */
+
+/** `visited`: el camión se detuvo ahí y nadie marcó el resultado. */
+export type RouteStopState = "pending" | "visited" | "delivered" | "partial" | "failed";
+
+/** Todas las horas son "HH:MM" del negocio. */
+export interface RouteLiveStop extends RouteStop {
+  state: RouteStopState;
+  /** Cuándo se marcó o se detuvo el camión; nula si se confirmó en Folios sin la app. */
+  at: string | null;
+  /** Por qué no se entregó o quedó parcial. */
+  reason: string | null;
+  /** Llegada corregida con el retraso; nula si no va en camino. */
+  eta: string | null;
+}
+
+export interface RouteLiveTruck extends Omit<RoutePlanRoute, "stops"> {
+  stops: RouteLiveStop[];
+  status: "waiting" | "on_route" | "finished";
+  startedAt: string | null;
+  finishedAt: string | null;
+  position: { latitude: number; longitude: number; at: string; speedKmh: number | null } | null;
+  /** Por dónde ha pasado, en [latitud, longitud]. */
+  trail: [number, number][];
+  /** Negativo si va adelantado. */
+  delayMinutes: number | null;
+}
+
+export interface RouteLiveDay {
+  planId: string;
+  date: string;
+  status: RoutePlanStatus;
+  depot: RouteDepot;
+  /** Minutos desde la medianoche; nulo si el plan no es de hoy. */
+  nowMinutes: number | null;
+  unassigned: number;
+  routes: RouteLiveTruck[];
+}
+
 /* ---------- Análisis de la flota ---------- */
 
 export const routeAnalyticsQuerySchema = z
