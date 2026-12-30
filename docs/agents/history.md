@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: bandeja Por ubicar
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Pantalla `/rutas/por-ubicar` a pantalla completa con el aspecto de Fleetbase: lista por urgencia, sugerencias de Driv.in, pin que se arrastra, link de Maps o coordenadas. Enlace en Operación con la bandera `NEXT_PUBLIC_ROUTES_MODULE_ENABLED`. Revisada en 1280 px y en celular.
+- Archivos clave: `src/components/routes/`, `src/app/rutas/`
+- Decisiones: D-007; raíz D-024
+- Pendientes: prender la bandera en staging
+
 ## 2026-12-28 — Migración a configuración agnóstica de IA
 - Herramienta / agente: Claude Code
 - Rama / commits: chore/agents-migration / este commit

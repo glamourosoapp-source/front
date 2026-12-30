@@ -6,6 +6,7 @@ Panel y caja en producción. `main` está en `9f93306` (2026-12-23); `staging` l
 Typecheck y 26 pruebas en verde el 2026-12-28. El build no se corrió ese día.
 
 ## En curso
+- [ ] `feat/rutas`: módulo de rutas, solo a `staging` (nunca a `main` hasta que el usuario lo pida).
 - [ ] Integrar `chore/agents-migration`.
 
 ## Siguiente

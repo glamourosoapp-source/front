@@ -28,6 +28,7 @@ const LEGACY_FALLBACK: PermissionMap = Object.fromEntries(
     module.key,
     module.key === "settings" ||
     module.key === "users" ||
+    module.key === "routes" ||
     module.key === "productCosts" ||
     module.key === "orderPrint" ||
     module.key === "orderFolios" ||

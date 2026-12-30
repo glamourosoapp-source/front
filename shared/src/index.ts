@@ -20,6 +20,7 @@ export * from "./utils/customer-billing";
 export * from "./utils/delivery-schedule";
 export * from "./utils/folios";
 export * from "./utils/google-maps-url";
+export * from "./utils/maps-coordinates";
 export * from "./utils/outreach-settings";
 export * from "./utils/phone";
 export * from "./utils/pos-ticket-settings";

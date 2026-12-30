@@ -34,6 +34,7 @@ import {
   Factory,
   Handshake,
   ReceiptText,
+  Route,
   FileSpreadsheet,
   Tags,
   Trophy,
@@ -75,6 +76,7 @@ const sections: NavSection[] = [
       { href: "/dashboard/orders", label: "Pedidos", icon: PackageCheck, module: "orders" },
       // El doble check de lo que salió a repartir: pago y fecha real de entrega.
       { href: "/dashboard/folios", label: "Folios", icon: ListChecks, module: "orderFolios" },
+      { href: "/rutas", label: "Rutas", icon: Route, module: "routes" },
       { href: "/dashboard/customers", label: "Clientes", icon: Users, module: "customers" },
       { href: "/dashboard/seguimiento", label: "Seguimiento", icon: PhoneCall, module: "customerFollowup" },
       { href: "/dashboard/products", label: "Catálogo", icon: Boxes, module: "products" },
@@ -237,6 +239,7 @@ type CanFn = (module: PermissionModule) => boolean;
 
 /** Un link es visible si no está atado a un módulo (ej. Soporte) o el usuario puede verlo. */
 function isLinkVisible(link: NavLink, can: CanFn): boolean {
+  if (link.module === "routes" && !config.routesModuleEnabled) return false;
   if (link.anyModule) return link.anyModule.some((module) => can(module));
   return !link.module || can(link.module);
 }

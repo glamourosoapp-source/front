@@ -594,6 +594,7 @@ export const PERMISSION_MODULES = [
   { key: "orderDrafts", label: "Pedidos: borradores" },
   { key: "orderPrint", label: "Pedidos: imprimir notas" },
   { key: "orderFolios", label: "Pedidos: folios de entrega" },
+  { key: "routes", label: "Rutas de entrega" },
   { key: "customers", label: "Clientes" },
   { key: "customerFollowup", label: "Seguimiento: clientes por recomprar" },
   { key: "products", label: "Catalogo" },
