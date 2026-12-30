@@ -68,6 +68,7 @@ export function PlansPage() {
       {creating ? (
         <TrucksDialog
           date={localDateOnly(1, businessTimeZone())}
+          balance={plans?.[0]?.balance ?? "stops"}
           onClose={() => setCreating(false)}
           onDone={(plan) => router.push(`/dashboard/rutas/planes/${plan.id}`)}
         />

@@ -222,8 +222,12 @@ export type RouteDelivery = z.infer<typeof saveRouteDeliverySchema>;
 const version = z.number().int().min(1);
 const vehicleIds = z.array(z.string().uuid()).min(1, "Elige al menos un camión").max(50);
 
-export const createRoutePlanSchema = z.object({ date: z.string().date("Fecha inválida"), vehicleIds });
-export const optimizeRoutePlanSchema = z.object({ version, vehicleIds });
+/** Qué queda parejo entre camiones: el número de paradas o las horas de trabajo. */
+const balance = z.enum(["stops", "hours"]).default("stops");
+export type RouteBalance = z.infer<typeof balance>;
+
+export const createRoutePlanSchema = z.object({ date: z.string().date("Fecha inválida"), vehicleIds, balance });
+export const optimizeRoutePlanSchema = z.object({ version, vehicleIds, balance });
 export const routePlanVersionSchema = z.object({ version });
 /** El acomodo completo. Una parada que no venga en ninguna ruta queda sin asignar. */
 export const arrangeRoutePlanSchema = z.object({
@@ -298,6 +302,7 @@ export interface RoutePlan {
   date: string;
   status: RoutePlanStatus;
   version: number;
+  balance: RouteBalance;
   /** Sin motor de calles: km y horas son estimados en línea recta. */
   approximate: boolean;
   /** Hay clave de Google para consultar el tráfico. */
@@ -317,6 +322,7 @@ export interface RoutePlanSummary {
   id: string;
   date: string;
   status: RoutePlanStatus;
+  balance: RouteBalance;
   trucks: number;
   stops: number;
   orders: number;

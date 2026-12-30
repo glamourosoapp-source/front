@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: elegir entre paradas u horas parejas
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: El diálogo de crear y volver a repartir pregunta cómo repartir; aparece elegido lo último que se usó. Revisado en computadora y celular; 29 pruebas en verde.
+- Archivos clave: `src/components/routes/TrucksDialog.tsx`
+- Decisiones: Back D-012
+- Pendientes: ninguno
+
 ## 2026-12-29 — Rutas: mapa de Google y horas con tráfico
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit
