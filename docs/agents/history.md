@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: cabeceras sin degradado
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: La cabecera de Planes, Flota y Tripulación queda en blanco liso. Al usuario no le gustan los degradados en cabeceras: no usarlos en pantallas nuevas.
+- Archivos clave: `src/components/routes/routes.css`
+- Decisiones: ninguna
+- Pendientes: vista de análisis de flota como la de Driv.in, en espera de que el usuario inicie sesión ahí
+
 ## 2026-12-29 — Rutas: días anteriores cerrados en la lista de planes
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit
