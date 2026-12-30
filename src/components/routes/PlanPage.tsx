@@ -150,7 +150,7 @@ export function PlanPage({ id }: { id: string }) {
             <span className={`rt-state is-${plan.status}`}>{plan.status === "approved" ? "Aprobado" : "En borrador"}</span>
           </div>
           <p className="rt-muted">
-            {plural(stops, "parada", "paradas")} · {km} km
+            {plural(stops, "parada", "paradas")} · {km} km · {plan.balance === "hours" ? "horas parejas" : "paradas parejas"}
             {plan.unlocated ? (
               <> · <Link className="rt-text-link" href="/dashboard/rutas/pedidos">{plural(plan.unlocated, "pedido sin ubicar", "pedidos sin ubicar")}</Link></>
             ) : null}
@@ -254,6 +254,7 @@ export function PlanPage({ id }: { id: string }) {
       </aside>
       {repeating ? (
         <TrucksDialog
+          balance={plan.balance}
           plan={plan}
           date={plan.date}
           onClose={() => setRepeating(false)}
