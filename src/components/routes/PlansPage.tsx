@@ -47,8 +47,15 @@ export function PlansPage() {
 
   const upcoming = (plans ?? []).filter((plan) => plan.date >= today).reverse();
   const past = (plans ?? []).filter((plan) => plan.date < today);
+  // La lista viene del día más nuevo al más viejo.
+  const lastApproved = plans?.find((plan) => plan.status === "approved")?.id;
   const card = (plan: RoutePlanSummary) => (
-    <PlanCard key={plan.id} plan={plan} near={plan.date === today ? "Hoy" : plan.date === tomorrow ? "Mañana" : null} />
+    <PlanCard
+      key={plan.id}
+      plan={plan}
+      defaultOpen={plan.date >= today || plan.id === lastApproved}
+      near={plan.date === today ? "Hoy" : plan.date === tomorrow ? "Mañana" : null}
+    />
   );
 
   return (
