@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — App de chofer: acceso en Tripulación y reporte en En vivo
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/chofer (sobre feat/rutas, solo a staging) / este commit
+- Qué se hizo: al editar a un chofer se da, cambia o quita su acceso a la app y se ve su última conexión. En En vivo, al elegir una parada marcada se ve lo que reportó: foto, firma, pago, motivo y avisos por revisar.
+- Archivos clave: `src/components/routes/DriverAccess.tsx`, `src/components/routes/StopReports.tsx`
+- Decisiones: ninguna
+- Pendientes: publicar en staging después del Back; "Reportado por el chofer" en Folios
+
 ## 2026-12-29 — Rutas: pantalla En vivo
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit

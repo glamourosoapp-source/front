@@ -6,7 +6,7 @@ Panel y caja en producción. `main` está en `9f93306` (2026-12-23); `staging` l
 Typecheck y 26 pruebas en verde el 2026-12-28. El build no se corrió ese día.
 
 ## En curso
-- [ ] `feat/rutas`: módulo de rutas, solo a `staging` (nunca a `main` hasta que el usuario lo pida). Listos: menú, planes, armado y mapa de Google (falta la clave). Sigue: hoja de ruta y pantalla En vivo.
+- [ ] `feat/rutas`: módulo de rutas, solo a `staging` (nunca a `main` hasta que el usuario lo pida). Listos: menú, planes, armado y mapa de Google (falta la clave). En vivo listo. `feat/chofer` agrega acceso y reportes del chofer: se publica en staging después del Back.
 - [ ] Integrar `chore/agents-migration`.
 
 ## Siguiente
