@@ -217,6 +217,39 @@ export const saveRouteDeliverySchema = z.object({
 });
 export type RouteDelivery = z.infer<typeof saveRouteDeliverySchema>;
 
+/* ---------- Análisis de la flota ---------- */
+
+export const routeAnalyticsQuerySchema = z
+  .object({ from: z.string().date("Fecha inválida"), to: z.string().date("Fecha inválida") })
+  .refine(({ from, to }) => from <= to, { path: ["to"], message: "El fin debe ser después del inicio" })
+  .refine(({ from, to }) => Date.parse(to) - Date.parse(from) <= 366 * 86_400_000, { path: ["to"], message: "Elige un año como máximo" });
+export type RouteAnalyticsQuery = z.infer<typeof routeAnalyticsQuerySchema>;
+
+/** Un camión en un día con plan aprobado. Km y minutos son los planeados. */
+export interface RouteTruckDay {
+  date: string;
+  vehicleId: string;
+  code: string;
+  driverName: string | null;
+  capacityContainers: number;
+  containers: number;
+  stops: number;
+  /** Paradas con al menos un pedido entregado. */
+  visited: number;
+  /** Paradas a las que el plan llega después de su horario. */
+  late: number;
+  distanceKm: number;
+  driveMinutes: number;
+  serviceMinutes: number;
+  /** De la salida al regreso. */
+  workMinutes: number;
+  /** Pedidos, según lo confirmado en Folios. */
+  delivered: number;
+  partial: number;
+  cancelled: number;
+  pending: number;
+}
+
 /* ---------- Planes: los pedidos de un día repartidos en camiones ---------- */
 
 const version = z.number().int().min(1);

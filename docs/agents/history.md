@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: análisis de flota
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Flota tiene la pestaña Análisis, basada en «Análisis de flota» de Driv.in: periodo, camión, cifras, dos gráficas, detalle en Recorrido, Planes y Entregas, y Excel. Lo que en Driv.in sale del GPS (tiempo y km reales, paradas desconocidas) espera a la app de chofer. Revisado en computadora y celular.
+- Archivos clave: `src/components/routes/FleetAnalysis.tsx`, `src/components/routes/fleet-totals.ts`, `src/lib/export-fleet.ts`
+- Decisiones: ninguna
+- Pendientes: km, horas y paradas reales, con la app de chofer
+
 ## 2026-12-29 — Rutas: cabeceras sin degradado
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit

@@ -5,7 +5,9 @@ import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Switch, TextField,
 } from "@mui/material";
 import type { RouteVehicle, SaveRouteVehicleInput } from "@glamouroso/shared/schemas/routes";
+import { FilterSegmented } from "@/components/pos-admin/FilterBar";
 import { usePermissions } from "@/lib/permissions";
+import { FleetAnalysis } from "./FleetAnalysis";
 import { Avatar, FleetHead } from "./FleetHead";
 import { Truck, TruckLoading } from "./RouteArt";
 import { useFleet, useSave } from "./use-fleet";
@@ -14,6 +16,7 @@ import { useFleet, useSave } from "./use-fleet";
 export function FleetPage() {
   const editable = usePermissions().can("routes", "update");
   const { fleet, error, load } = useFleet();
+  const [view, setView] = useState<"trucks" | "analysis">("trucks");
   const [editing, setEditing] = useState<{ row: RouteVehicle | null } | null>(null);
   const crewOf = (id: string) => fleet?.crew.filter((member) => member.isActive && member.vehicleId === id) ?? [];
   const hasDriver = (id: string) => crewOf(id).some((member) => member.role === "driver");
@@ -61,7 +64,13 @@ export function FleetPage() {
           ] : []}
           action={editable ? { label: "Agregar camión", onClick: () => setEditing({ row: null }) } : null}
         />
-        {error ? (
+        <FilterSegmented
+          label="Qué ver de la flota"
+          options={[{ value: "trucks", label: "Camiones" }, { value: "analysis", label: "Análisis" }]}
+          value={view}
+          onChange={setView}
+        />
+        {view === "analysis" ? <FleetAnalysis /> : error ? (
           <div className="rt-empty">
             <p>{error}</p>
             <button type="button" className="rt-button" onClick={() => void load()}>Reintentar</button>
