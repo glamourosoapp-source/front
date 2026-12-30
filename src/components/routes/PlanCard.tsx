@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { useId, useState } from "react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 import type { RoutePlanSummary, RoutePlanTruck } from "@glamouroso/shared/schemas/routes";
 import { formatDateOnly } from "@/lib/format-date-only";
 import { formatMoneyShort } from "@/lib/format-money";
@@ -10,12 +11,16 @@ interface Props {
   plan: RoutePlanSummary;
   /** «Hoy» o «Mañana»; los demás días solo llevan la fecha. */
   near: string | null;
+  /** Cómo aparece al entrar; después se abre y se cierra a mano. */
+  defaultOpen: boolean;
 }
 
 /** Un día de reparto: lo que sale, qué lleva cada camión y qué falta revisar. */
-export function PlanCard({ plan, near }: Props) {
-  // El Back puede ir una versión atrás del panel: sin sus datos nuevos, la tarjeta muestra el resumen de siempre.
-  const routes = plan.routes ?? [];
+export function PlanCard({ plan, near, defaultOpen }: Props) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+  const href = `/dashboard/rutas/planes/${plan.id}`;
+  const { routes } = plan;
   const containers = routes.reduce((total, route) => total + route.containers, 0);
   const capacity = routes.reduce((total, route) => total + (route.stops ? route.capacityContainers : 0), 0);
   const lastReturn = routes.map((route) => route.returnTime).filter((time) => time !== null).sort().at(-1);
@@ -28,41 +33,37 @@ export function PlanCard({ plan, near }: Props) {
     ["Por cobrar", formatMoneyShort(plan.collect)],
   ];
   return (
-    <Link href={`/dashboard/rutas/planes/${plan.id}`} className="rt-plan">
-      <span className="rt-plan-head">
-        <span>
-          <strong className="rt-date">{near ? `${near} · ` : ""}{formatDateOnly(plan.date, { weekday: "long", day: "numeric", month: "long" })}</strong>
-          <small>
-            {plan.balance === "hours" ? "Horas parejas" : "Paradas parejas"}
-            {plan.approvedBy ? ` · Aprobó ${plan.approvedBy}` : ""}
-          </small>
-        </span>
-        <span className={`rt-state is-${plan.status}`}>{plan.status === "approved" ? "Aprobado" : "En borrador"}</span>
-        <ChevronRight size={18} aria-hidden="true" />
-      </span>
+    <article className="rt-plan">
+      <header className="rt-plan-head">
+        <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
+          <ChevronDown size={18} aria-hidden="true" />
+          <span>
+            <strong className="rt-date">{near ? `${near} · ` : ""}{formatDateOnly(plan.date, { weekday: "long", day: "numeric", month: "long" })}</strong>
+            <small>
+              {open
+                ? `${plan.balance === "hours" ? "Horas parejas" : "Paradas parejas"}${plan.approvedBy ? ` · Aprobó ${plan.approvedBy}` : ""}`
+                : [plural(plan.trucks, "camión", "camiones"), plural(plan.orders, "pedido", "pedidos"), `${plan.distanceKm} km`, `${formatMoneyShort(plan.collect)} por cobrar`].join(" · ")}
+            </small>
+          </span>
+          <span className={`rt-state is-${plan.status}`}>{plan.status === "approved" ? "Aprobado" : "En borrador"}</span>
+        </button>
+        <Link href={href} className="rt-button">Ver plan</Link>
+      </header>
       {alerts.length ? (
-        <span className="rt-plan-alerts">
+        <p className="rt-plan-alerts">
           <AlertTriangle size={16} aria-hidden="true" />
           <span>{alerts.join(" · ")}</span>
-        </span>
+        </p>
       ) : null}
-      {routes.length ? (
-        <>
-          <span className="rt-plan-facts">
-            {facts.map(([label, value, detail]) => (
-              <span key={label}><small>{label}</small><b>{value}</b>{detail ? <small>{detail}</small> : null}</span>
-            ))}
-          </span>
-          <span className="rt-plan-trucks">
-            {routes.map((route, index) => (route.stops ? <TruckLine key={route.id} route={route} index={index} /> : null))}
-          </span>
-        </>
-      ) : (
-        <span className="rt-plan-alerts is-plain">
-          {[plural(plan.trucks, "camión", "camiones"), plural(plan.stops, "parada", "paradas"), plural(plan.orders, "pedido", "pedidos"), `${plan.distanceKm} km`].join(" · ")}
-        </span>
-      )}
-    </Link>
+      <div id={bodyId} hidden={!open}>
+        <div className="rt-plan-facts">
+          {facts.map(([label, value, detail]) => (
+            <span key={label}><small>{label}</small><b>{value}</b>{detail ? <small>{detail}</small> : null}</span>
+          ))}
+        </div>
+        {plan.routes.map((route, index) => (route.stops ? <TruckLine key={route.id} route={route} index={index} /> : null))}
+      </div>
+    </article>
   );
 }
 

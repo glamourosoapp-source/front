@@ -64,7 +64,7 @@ export function moveStop(routes: Arrangement, stopId: string, routeId: string | 
 
 /** Lo que conviene revisar de un plan antes de que salga, en palabras. */
 export function planAlerts(plan: RoutePlanSummary): string[] {
-  const routes = (plan.routes ?? []).filter((route) => route.stops);
+  const routes = plan.routes.filter((route) => route.stops);
   const late = routes.reduce((total, route) => total + route.late, 0);
   const alerts: [number, string, string][] = [
     [plan.unassigned, "parada sin asignar", "paradas sin asignar"],

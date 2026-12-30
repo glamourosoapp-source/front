@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: días anteriores cerrados en la lista de planes
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Cada día se abre y se cierra. Al entrar quedan abiertas las próximas salidas y el plan aprobado más nuevo; los demás días anteriores muestran una línea de resumen. Al plan se entra con el botón «Ver plan». Se quitó el respaldo para un Back sin el detalle por camión: el Back va primero. Revisado en computadora y celular.
+- Archivos clave: `src/components/routes/PlanCard.tsx`
+- Decisiones: ninguna
+- Pendientes: ninguno
+
 ## 2026-12-29 — Rutas: lista de planes con detalle por camión
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit

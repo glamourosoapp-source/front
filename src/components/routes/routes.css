@@ -101,18 +101,19 @@
 .rt-member .rt-avatar { width: 48px; height: 48px; font-size: 17px; }
 .rt-unit.is-off .rt-avatar { background: #8a93a6; }
 /* Planes: una tarjeta por día y un renglón por camión. */
-.rt-plan { display: grid; border: 1px solid var(--rt-line); border-radius: 14px; background: var(--rt-panel); color: var(--rt-text); text-decoration: none; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
-.rt-plan:hover { border-color: var(--glam-blue); box-shadow: 0 10px 24px rgb(38 45 96 / 12%); }
+.rt-plan { display: grid; border: 1px solid var(--rt-line); border-radius: 14px; background: var(--rt-panel); color: var(--rt-text); overflow: hidden; }
 .rt-plan small { color: var(--rt-muted); font-size: 12px; }
 .rt-plan :is(b, strong) { color: var(--glam-navy); font-variant-numeric: tabular-nums; }
-.rt-plan-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
-.rt-plan-head > span:first-child { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.rt-plan-head { display: flex; align-items: center; gap: 12px; padding-right: 16px; }
+.rt-plan-head > button { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 14px 0 14px 16px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.rt-plan-head > button:hover strong { color: var(--rt-link); }
+.rt-plan-head > button > span:not(.rt-state) { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .rt-plan-head strong { font-size: 17px; }
 .rt-plan-head .rt-state { align-self: center; }
-.rt-plan-head svg { flex: none; color: var(--rt-muted); }
+.rt-plan-head svg { flex: none; color: var(--rt-muted); transition: transform 0.15s; }
+.rt-plan-head [aria-expanded="true"] svg { transform: rotate(180deg); }
 .rt-plan-alerts { display: flex; gap: 8px; padding: 9px 16px; background: #fffbdb; color: #6b4a00; font-weight: 600; line-height: 1.4; }
 .rt-plan-alerts svg { flex: none; margin-top: 1px; }
-.rt-plan-alerts.is-plain { background: none; color: var(--rt-muted); font-weight: 400; padding-top: 0; }
 .rt-plan-facts { display: grid; grid-template-columns: repeat(5, 1fr); border-block: 1px solid var(--rt-line); }
 .rt-plan-facts > span { display: grid; align-content: start; gap: 1px; padding: 10px 16px; }
 .rt-plan-facts > span + span { border-left: 1px solid var(--rt-line); }
@@ -269,6 +270,11 @@ strong.rt-date { display: inline-block; }
   .rt-hero .rt-scene { width: 210px; margin-top: 12px; justify-self: center; }
   .rt-hero dl { margin: 0 -16px; }
   .rt-hero dl > div { padding: 10px 12px; }
+  /* El estado baja a su renglón para que la fecha no se parta. */
+  .rt-plan-head { gap: 8px; padding-right: 12px; }
+  .rt-plan-head > button { flex-wrap: wrap; gap: 6px 10px; padding-left: 12px; }
+  .rt-plan-head > button > span:not(.rt-state) { flex-basis: calc(100% - 28px); }
+  .rt-plan-head .rt-state { margin-left: 28px; }
   .rt-plan-facts { grid-template-columns: 1fr 1fr; }
   .rt-plan-facts > span { padding: 8px 14px; border-left: 0 !important; }
   .rt-plan-truck { grid-template-columns: 58px 1fr auto auto; gap: 4px 12px; padding: 10px 14px; }
