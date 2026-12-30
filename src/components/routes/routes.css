@@ -100,7 +100,36 @@
 .rt-member > span { display: grid; gap: 3px; min-width: 0; }
 .rt-member .rt-avatar { width: 48px; height: 48px; font-size: 17px; }
 .rt-unit.is-off .rt-avatar { background: #8a93a6; }
-.rt-convoy { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 2px; }
+/* Planes: una tarjeta por día y un renglón por camión. */
+.rt-plan { display: grid; border: 1px solid var(--rt-line); border-radius: 14px; background: var(--rt-panel); color: var(--rt-text); text-decoration: none; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
+.rt-plan:hover { border-color: var(--glam-blue); box-shadow: 0 10px 24px rgb(38 45 96 / 12%); }
+.rt-plan small { color: var(--rt-muted); font-size: 12px; }
+.rt-plan :is(b, strong) { color: var(--glam-navy); font-variant-numeric: tabular-nums; }
+.rt-plan-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.rt-plan-head > span:first-child { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.rt-plan-head strong { font-size: 17px; }
+.rt-plan-head .rt-state { align-self: center; }
+.rt-plan-head svg { flex: none; color: var(--rt-muted); }
+.rt-plan-alerts { display: flex; gap: 8px; padding: 9px 16px; background: #fffbdb; color: #6b4a00; font-weight: 600; line-height: 1.4; }
+.rt-plan-alerts svg { flex: none; margin-top: 1px; }
+.rt-plan-alerts.is-plain { background: none; color: var(--rt-muted); font-weight: 400; padding-top: 0; }
+.rt-plan-facts { display: grid; grid-template-columns: repeat(5, 1fr); border-block: 1px solid var(--rt-line); }
+.rt-plan-facts > span { display: grid; align-content: start; gap: 1px; padding: 10px 16px; }
+.rt-plan-facts > span + span { border-left: 1px solid var(--rt-line); }
+.rt-plan-facts b { font-size: 17px; white-space: nowrap; }
+.rt-plan-truck { display: grid; grid-template-columns: 58px minmax(90px, 1.2fr) minmax(120px, 1.6fr) 84px 64px 100px; align-items: center; gap: 16px; padding: 7px 16px; white-space: nowrap; }
+.rt-plan-truck + .rt-plan-truck { border-top: 1px solid var(--rt-line); }
+.rt-plan-who { display: grid; min-width: 0; }
+.rt-plan-who > * { overflow: hidden; text-overflow: ellipsis; }
+.rt-plan-who .is-missing { color: #8a5a00; font-weight: 700; }
+.rt-plan-load { display: grid; gap: 4px; }
+.rt-plan-load > i { height: 6px; border-radius: 3px; background: var(--rt-line); overflow: hidden; }
+.rt-plan-load > i > i { display: block; height: 100%; background: var(--glam-blue); }
+.rt-plan-load.is-over > i > i { background: #c2410c; }
+.rt-plan-load.is-over small { color: #a3380a; font-weight: 700; }
+.rt-plan-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-radius: 12px; background: #fffbdb; color: #6b4a00; }
+.rt-plan-missing strong { display: block; color: var(--glam-navy); font-size: 15px; }
+
 .rt-truck-option { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
 .rt-truck-option > span { display: grid; line-height: 1.3; }
 .rt-truck-option small { color: var(--muted); }
@@ -176,7 +205,6 @@
 .rt-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--rt-line); }
 .rt-card h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .rt-card .rt-row:last-child { border-bottom: 0; }
-.rt-card.is-wide { max-width: 900px; margin: 0 auto; }
 .rt-card a.rt-row { text-decoration: none; }
 .rt-date::first-letter { text-transform: uppercase; }
 strong.rt-date { display: inline-block; }
@@ -241,4 +269,10 @@ strong.rt-date { display: inline-block; }
   .rt-hero .rt-scene { width: 210px; margin-top: 12px; justify-self: center; }
   .rt-hero dl { margin: 0 -16px; }
   .rt-hero dl > div { padding: 10px 12px; }
+  .rt-plan-facts { grid-template-columns: 1fr 1fr; }
+  .rt-plan-facts > span { padding: 8px 14px; border-left: 0 !important; }
+  .rt-plan-truck { grid-template-columns: 58px 1fr auto auto; gap: 4px 12px; padding: 10px 14px; }
+  .rt-plan-truck > .rt-truck { grid-row: 1 / 3; }
+  .rt-plan-truck > .rt-plan-load { grid-area: 1 / 3 / 2 / 5; }
+  .rt-plan-truck > :last-child { grid-area: 2 / 4; }
 }

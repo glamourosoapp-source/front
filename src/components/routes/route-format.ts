@@ -1,3 +1,4 @@
+import type { RoutePlanSummary } from "@glamouroso/shared/schemas/routes";
 import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
 
 /** Colores de ruta: contrastan entre sí, con el mapa y con texto blanco. */
@@ -59,4 +60,21 @@ export function moveStop(routes: Arrangement, stopId: string, routeId: string | 
     }
     return { ...route, stopIds };
   });
+}
+
+/** Lo que conviene revisar de un plan antes de que salga, en palabras. */
+export function planAlerts(plan: RoutePlanSummary): string[] {
+  const routes = (plan.routes ?? []).filter((route) => route.stops);
+  const late = routes.reduce((total, route) => total + route.late, 0);
+  const alerts: [number, string, string][] = [
+    [plan.unassigned, "parada sin asignar", "paradas sin asignar"],
+    [routes.filter((route) => !route.driverName).length, "camión sin chofer", "camiones sin chofer"],
+    [routes.filter((route) => route.containers > route.capacityContainers).length, "camión con sobrecarga", "camiones con sobrecarga"],
+    [routes.filter((route) => route.returnTime && route.returnTime > plan.returnLimit).length, "camión regresa tarde", "camiones regresan tarde"],
+    [late, "parada fuera de horario", "paradas fuera de horario"],
+    [plan.pending?.added ?? 0, "pedido nuevo sin incluir", "pedidos nuevos sin incluir"],
+    [plan.pending?.removed ?? 0, "pedido que ya no va", "pedidos que ya no van"],
+    [plan.pending?.unlocated ?? 0, "pedido sin ubicar", "pedidos sin ubicar"],
+  ];
+  return alerts.filter(([count]) => count > 0).map(([count, one, many]) => plural(count, one, many));
 }

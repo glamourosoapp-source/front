@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-29 — Rutas: lista de planes con detalle por camión
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/rutas (solo a staging) / este commit
+- Qué se hizo: Planes de ruta muestra una tarjeta por día con cifras, un renglón por camión y avisos de lo que falta revisar; separa próximas salidas de días anteriores y avisa si mañana no tiene plan. Si el Back aún no manda los datos nuevos, enseña el resumen corto. Revisado en computadora y celular.
+- Archivos clave: `src/components/routes/PlanCard.tsx`, `src/components/routes/PlansPage.tsx`
+- Decisiones: ninguna
+- Pendientes: ninguno
+
 ## 2026-12-29 — Rutas: calendario propio, Flota y Tripulación en tarjetas
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/rutas (solo a staging) / este commit
