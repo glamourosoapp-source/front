@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Radio, RadioGroup, TextField,
+  Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Radio, RadioGroup,
 } from "@mui/material";
 import type { RouteBalance, RouteFleetResponse, RoutePlan } from "@glamouroso/shared/schemas/routes";
-import { formatDateOnly } from "@/lib/format-date-only";
+import { FilterSegmented } from "@/components/pos-admin/FilterBar";
+import { DayPicker } from "@/components/pos-admin/PeriodPicker";
+import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
+import { businessTimeZone } from "@/lib/business-time";
+import { formatDateOnly, localDateOnly } from "@/lib/format-date-only";
 import { getApiErrorMessage, httpClient } from "@/services/http-client";
+import { lastRouteDay } from "./route-format";
 import { Truck, TruckLoading } from "./RouteArt";
 
 interface Props {
@@ -63,6 +68,8 @@ export function TrucksDialog({ plan, date: initialDate, balance: initialBalance,
     }
   }
 
+  const today = localDateOnly(0, businessTimeZone());
+  const nearby = ["Hoy", "Mañana", "Pasado mañana"].map((label, days) => ({ label, value: shiftDateOnly(today, days) }));
   const vehicles = fleet?.vehicles.filter((vehicle) => vehicle.isActive) ?? [];
   const driverOf = (id: string) =>
     fleet?.crew.find((member) => member.isActive && member.role === "driver" && member.vehicleId === id)?.name ?? "sin chofer";
@@ -76,10 +83,11 @@ export function TrucksDialog({ plan, date: initialDate, balance: initialBalance,
           {plan ? (
             <Alert severity="warning">Se arma de nuevo con los pedidos de este momento y se pierden los cambios hechos a mano.</Alert>
           ) : (
-            <TextField
-              label="Día de entrega" type="date" required fullWidth value={date}
-              slotProps={{ inputLabel: { shrink: true } }} onChange={(event) => setDate(event.target.value)}
-            />
+            <div className="rt-when">
+              <strong>Día de entrega</strong>
+              <DayPicker compact label="Día de entrega" value={date} onChange={setDate} today={today} max={lastRouteDay(today)} hint="Toca el día en que se entregan los pedidos." />
+              <FilterSegmented label="Días cercanos" options={nearby} value={nearby.some((day) => day.value === date) ? date : null} onChange={setDate} />
+            </div>
           )}
           {fleet && !fleet.depot ? (
             <Alert severity="info">Primero registra de dónde salen los camiones en <Link href="/dashboard/rutas/bodega">Bodega y horarios</Link>.</Alert>

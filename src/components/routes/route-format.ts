@@ -1,3 +1,5 @@
+import { shiftDateOnly } from "@/components/pos-admin/pos-labels";
+
 /** Colores de ruta: contrastan entre sí, con el mapa y con texto blanco. */
 const COLORS = ["#0077a3", "#c2410c", "#7e22ce", "#15803d", "#be123c", "#262d60", "#92610a", "#475569"];
 
@@ -27,6 +29,9 @@ export function decodePolyline(text: string): [number, number][] {
   }
   return points;
 }
+
+/** Hasta dónde deja agendar el calendario: un año. */
+export const lastRouteDay = (today: string) => shiftDateOnly(today, 365);
 
 export function clockMinutes(clock: string): number {
   const [hours, minutes] = clock.split(":").map(Number);

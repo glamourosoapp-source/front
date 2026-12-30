@@ -403,6 +403,7 @@ function SingleMonthCalendar({
   today,
   onPick,
   min,
+  max = today,
   hint,
 }: {
   value: string;
@@ -411,6 +412,8 @@ function SingleMonthCalendar({
   onPick: (day: string) => void;
   /** Primer día elegible (solo en modo día). */
   min?: string | null;
+  /** Último día elegible; por omisión, hoy. */
+  max?: string;
   /** Texto bajo el calendario; por omisión, el del punto de venta. */
   hint?: string;
 }) {
@@ -428,7 +431,7 @@ function SingleMonthCalendar({
           onPrev={() => setView(shiftMonth(view, -1))}
           onNext={() => setView(shiftMonth(view, 1))}
           prevDisabled={Boolean(min && view <= monthStart(min))}
-          nextDisabled={view >= monthStart(today)}
+          nextDisabled={view >= monthStart(max)}
         />
         <div className="period-month-wrap">
           <MonthGrid
@@ -440,6 +443,7 @@ function SingleMonthCalendar({
             onPick={onPick}
             onHover={week ? setHover : undefined}
             min={min}
+            max={max}
           />
         </div>
       </div>
@@ -650,31 +654,37 @@ export function PeriodPicker({ value, onChange }: { value: PeriodValue; onChange
 /* ---- Un solo día, fuera de los filtros ---- */
 
 /** "Hoy · Lunes 7 de diciembre" (con el año si no es el de hoy). */
-export function dayPickerLabel(day: string, today: string = todayInMexico()): string {
-  const prefix = day === today ? "Hoy · " : day === shiftDateOnly(today, -1) ? "Ayer · " : "";
+export function dayPickerLabel(day: string, today: string = todayInMexico(), compact = false): string {
+  const near = [-1, 0, 1].find((days) => day === shiftDateOnly(today, days));
+  const prefix = near === undefined ? "" : `${["Ayer", "Hoy", "Mañana"][near + 1]} · `;
   const year = day.slice(0, 4) !== today.slice(0, 4) ? ` de ${day.slice(0, 4)}` : "";
-  return `${prefix}${WEEKDAYS_LONG[dowOf(day)]} ${Number(day.slice(8, 10))} de ${MONTHS[Number(day.slice(5, 7)) - 1]}${year}`;
+  return `${prefix}${(compact ? WEEKDAYS_SHORT : WEEKDAYS_LONG)[dowOf(day)]} ${Number(day.slice(8, 10))} de ${MONTHS[Number(day.slice(5, 7)) - 1]}${year}`;
 }
 
 /**
  * Un día con el mismo calendario del selector de periodo: botón que dice el
  * día elegido, flechas para ir al anterior o al siguiente y el mes grande al
  * abrirlo. Para capturar una fecha en un formulario (la entrega de un folio)
- * sin el calendario chico del navegador. No deja elegir después de `today` ni
- * antes de `min`.
+ * sin el calendario chico del navegador. No deja elegir antes de `min` ni
+ * después de `max`, que por omisión es hoy; para agendar se pasa una fecha futura.
  */
 export function DayPicker({
   value,
   onChange,
   today = todayInMexico(),
   min,
+  max = today,
   label,
   hint,
+  compact,
 }: {
   value: string;
   onChange: (day: string) => void;
   today?: string;
   min?: string | null;
+  max?: string;
+  /** «Mié» en vez de «Miércoles», para columnas angostas. */
+  compact?: boolean;
   /** Para lectores de pantalla: qué fecha es. */
   label: string;
   hint?: string;
@@ -703,14 +713,14 @@ export function DayPicker({
           aria-haspopup="dialog"
         >
           <CalendarDays size={16} />
-          <span className="period-trigger-label">{valid ? dayPickerLabel(value, today) : "Elige el día"}</span>
+          <span className="period-trigger-label">{valid ? dayPickerLabel(value, today, compact) : "Elige el día"}</span>
           <ChevronDown size={15} className="period-trigger-caret" />
         </button>
         <button
           type="button"
           className="period-step"
           onClick={() => onChange(shiftDateOnly(current, 1))}
-          disabled={current >= today}
+          disabled={current >= max}
           aria-label="Día siguiente"
         >
           <ChevronRight size={17} />
@@ -730,6 +740,7 @@ export function DayPicker({
             week={false}
             today={today}
             min={min}
+            max={max}
             hint={hint}
             onPick={(day) => {
               onChange(day);
