@@ -10,6 +10,7 @@ import { ProductImportDialog } from "@/components/products/ProductImportDialog";
 import { httpClient } from "@/services/http-client";
 import { usePermissions } from "@/lib/permissions";
 import { ListResponse, Product } from "@/types";
+import { orderPresentation } from "@glamouroso/shared";
 import { toast } from "sonner";
 
 interface ProductCategory {
@@ -145,6 +146,9 @@ export default function ProductsPage() {
     const variants: Record<string, string | boolean> = {};
     if (presentacion) variants.presentacion = presentacion;
     if (productGroupKey) variants.productGroupKey = productGroupKey;
+    // "" = la deducida del nombre (no se guarda).
+    const presentacionPedido = String(form.get("presentacionPedido") || "");
+    if (presentacionPedido) variants.presentacionPedido = presentacionPedido;
     // Override de bidón a cambio: "" = regla automática de 20L (no se guarda).
     const bidonRaw = String(form.get("bidon") || "");
     if (bidonRaw === "true" || bidonRaw === "false") variants.bidon = bidonRaw === "true";
@@ -254,6 +258,11 @@ export default function ProductsPage() {
           onDelete={can("products", "delete") ? remove : undefined}
           columns={[
             { key: "name", label: "Producto" },
+            {
+              key: "presentation",
+              label: "Presentación",
+              render: (r) => <strong>{orderPresentation(r)}</strong>,
+            },
             { key: "category", label: "Categoria", render: (r) => r.category?.name || "—" },
             { key: "unit", label: "Unidad" },
             { key: "price", label: "Menudeo", render: (r) => `$${Number(r.price).toFixed(2)}` },

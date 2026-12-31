@@ -15,7 +15,7 @@ import {
   Tooltip,
 } from "@mui/material";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
-import { PRODUCT_UNITS, returnableContainerOverride } from "@glamouroso/shared";
+import { CATALOG_PRESENTATIONS, PRODUCT_UNITS, inferPresentation, returnableContainerOverride } from "@glamouroso/shared";
 import { Product } from "@/types";
 import { usePermissions } from "@/lib/permissions";
 import { httpClient, getApiErrorMessage } from "@/services/http-client";
@@ -39,6 +39,7 @@ export function ProductFormDialog({ open, editing, categories, saving = false, o
   const { can } = usePermissions();
   const presentation = editing?.variants?.presentacion;
   const productGroupKey = editing?.variants?.productGroupKey;
+  const fixedPresentation = String(editing?.variants?.presentacionPedido ?? "");
   const bidonOverride = returnableContainerOverride(editing?.variants ?? null);
   const [description, setDescription] = useState("");
   const [improving, setImproving] = useState(false);
@@ -207,7 +208,22 @@ export function ProductFormDialog({ open, editing, categories, saving = false, o
             defaultValue={editing?.unitsPerPackage ?? ""}
             fullWidth
           />
-          <TextField name="presentacion" label="Presentacion" placeholder="Ej. 1L, 5L, 400ml" defaultValue={presentation ? String(presentation) : ""} fullWidth />
+          <TextField
+            select
+            name="presentacionPedido"
+            label="Presentación"
+            defaultValue={fixedPresentation}
+            fullWidth
+            SelectProps={{ displayEmpty: true }}
+            InputLabelProps={{ shrink: true }}
+            helperText="La que sale en el catálogo, en el pedido y en la nota. Elige otra solo si la automática no es correcta."
+          >
+            <MenuItem value="">{editing ? `Automática (${inferPresentation(editing)})` : "Automática"}</MenuItem>
+            {CATALOG_PRESENTATIONS.map((option) => (
+              <MenuItem key={option} value={option}>{option}</MenuItem>
+            ))}
+          </TextField>
+          <TextField name="presentacion" label="Contenido del envase" placeholder="Ej. 1L, 5L, 400ml" defaultValue={presentation ? String(presentation) : ""} fullWidth />
           <TextField
             name="productGroupKey"
             label="Linea de producto"
