@@ -2,7 +2,7 @@ import * as XLSX from "xlsx";
 import { orderCreatorLabel, orderTeamLabel, paymentMethodLabel, paymentStatusLabel } from "@/constants/orders";
 import { businessTimeZone } from "@/lib/business-time";
 import { formatDateOnly } from "@/lib/format-date-only";
-import { orderNoteAddress } from "@glamouroso/shared";
+import { orderItemPresentation, orderNoteAddress } from "@glamouroso/shared";
 import type { Order } from "@/types";
 
 const statusLabels: Record<string, string> = {
@@ -69,12 +69,12 @@ export function exportOrderToXlsx(order: Order) {
     ["Notas del cliente", (order as { customerNotes?: string }).customerNotes || "—"],
     ["Notas internas", (order as { internalNotes?: string }).internalNotes || "—"],
     [],
-    ["Producto", "Unidad", "Cantidad", "Lista", "Precio unit.", "Subtotal"],
+    ["Producto", "Presentación", "Cantidad", "Lista", "Precio unit.", "Subtotal"],
   ];
 
   const itemRows = items.map((item) => [
     item.productName,
-    (item as { unit?: string }).unit || "—",
+    orderItemPresentation(item),
     Number(item.quantity),
     item.priceTier === "wholesale" ? "Mayoreo" : "Menudeo",
     Number(item.unitPrice),

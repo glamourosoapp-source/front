@@ -20,8 +20,10 @@ import {
 import { Plus, Trash2 } from "lucide-react";
 import {
   CONTAINER_UNIT_PRICE,
+  ORDER_PRESENTATIONS,
   PRICING_TIERS,
   hasWholesalePrice,
+  orderPresentation,
   productCarriesReturnableContainer,
   resolveProductPricing,
   type PricingTier,
@@ -40,6 +42,62 @@ export interface OrderLineItem {
   unitPrice: number;
   /** Lista de precios de ESTA fila; se elige por producto, no por pedido. */
   priceTier: PricingTier;
+  /**
+   * Presentación que se eligió y que el producto no tiene. La fila queda en
+   * error y el pedido no se guarda hasta corregirla.
+   */
+  invalidPresentation?: string;
+}
+
+/**
+ * Motivo por el que las partidas no se pueden guardar, o null. Un renglón sin
+ * precio o con una presentación inexistente no debe llegar a la nota: quien
+ * levanta el pedido no lo nota y así se surte.
+ */
+export function lineItemsError(items: OrderLineItem[]): string | null {
+  for (const item of items) {
+    if (item.invalidPresentation) {
+      return `${item.product.name} no existe en ${item.invalidPresentation}: corrige la presentación`;
+    }
+    if (item.productId && !(item.unitPrice > 0)) {
+      return `${item.product.name} no tiene precio en el catálogo`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Cambia la partida a otra presentación del mismo producto: es otro SKU, con
+ * su propio precio y su bidón. Si no existe, la partida conserva su producto y
+ * queda marcada.
+ */
+export function withPresentation(
+  item: OrderLineItem,
+  presentation: string,
+  siblings: Product[]
+): OrderLineItem {
+  if (presentation === orderPresentation(item.product)) {
+    return { ...item, invalidPresentation: undefined };
+  }
+  const match = siblings.find((product) => orderPresentation(product) === presentation);
+  if (!match) return { ...item, invalidPresentation: presentation };
+  const { unitPrice, appliedTier } = resolveProductPricing(match, item.priceTier);
+  return {
+    ...item,
+    productId: match.id,
+    product: match,
+    unitPrice,
+    priceTier: appliedTier,
+    invalidPresentation: undefined,
+  };
+}
+
+/** Pieza y Caja primero; después los tamaños de menor a mayor. */
+export function sortPresentations(labels: string[]): string[] {
+  const rank = (label: string) => (label === "Pieza" ? 0 : label === "Caja" ? 1 : 2);
+  return [...new Set(labels)].sort(
+    (a, b) => rank(a) - rank(b) || a.localeCompare(b, "es", { numeric: true })
+  );
 }
 
 export const PRICE_TIER_OPTIONS: Array<{ value: PricingTier; label: string }> = [
@@ -131,7 +189,9 @@ function addsContainer(product: Product): boolean {
   return productCarriesReturnableContainer(product);
 }
 
-export function orderTotals(items: OrderLineItem[]) {
+export function orderTotals(allItems: OrderLineItem[]) {
+  // La partida con presentación inválida no tiene precio: no suma hasta corregirla.
+  const items = allItems.filter((item) => !item.invalidPresentation);
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
   // Bidones: siempre automáticos (1 por unidad 20L de línea líquida). No se
   // capturan: el server los deriva del catálogo igual que este cálculo, esto
@@ -175,6 +235,14 @@ export function OrderItemsEditor({
   const [productInput, setProductInput] = useState("");
   const debouncedProductInput = useDebounce(productInput, 300);
   const productSeq = useRef(0);
+  // Presentaciones por producto, para no pedirlas en cada cambio de la fila.
+  const [siblings, setSiblings] = useState<Record<string, Product[]>>({});
+  // El cambio de presentación espera al server: se aplica sobre las partidas
+  // vigentes, no sobre las de cuando se eligió.
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
   // Búsqueda server-side: con >200 productos, cargar una sola página y filtrar
   // en memoria dejaba registros imposibles de encontrar.
@@ -254,6 +322,36 @@ export function OrderItemsEditor({
     );
   }
 
+  async function loadSiblings(productId: string): Promise<Product[] | null> {
+    if (siblings[productId]) return siblings[productId];
+    try {
+      const found = await httpClient.get<Product[]>(`/products/${productId}/presentations`);
+      setSiblings((current) => ({ ...current, [productId]: found }));
+      return found;
+    } catch {
+      return null;
+    }
+  }
+
+  async function updatePresentation(item: OrderLineItem, presentation: string) {
+    const found = await loadSiblings(item.productId);
+    if (!found) {
+      toast.error("No se pudieron consultar las presentaciones. Intenta de nuevo.");
+      return;
+    }
+    const next = withPresentation(item, presentation, found);
+    if (next.invalidPresentation) {
+      toast.error(`${item.product.name} no existe en ${presentation}`);
+    } else if (item.priceTier === PRICING_TIERS.WHOLESALE && next.priceTier !== PRICING_TIERS.WHOLESALE) {
+      toast.warning(`${next.product.name} no tiene precio de mayoreo: se deja en menudeo.`);
+    }
+    onChange(
+      itemsRef.current.map((row) =>
+        row.key === item.key ? withPresentation(row, presentation, found) : row
+      )
+    );
+  }
+
   function removeLineItem(key: string) {
     onChange(items.filter((item) => item.key !== key));
   }
@@ -320,7 +418,7 @@ export function OrderItemsEditor({
             <TableHead>
               <TableRow>
                 <TableCell>Producto</TableCell>
-                <TableCell>Unidad</TableCell>
+                <TableCell>Presentación</TableCell>
                 <TableCell align="right">Cantidad</TableCell>
                 <TableCell>Lista</TableCell>
                 <TableCell align="right">Precio unit.</TableCell>
@@ -331,6 +429,14 @@ export function OrderItemsEditor({
             <TableBody>
               {items.map((item) => {
                 const wholesale = isWholesaleTier(item.priceTier);
+                const presentation = orderPresentation(item.product);
+                const existing = sortPresentations([
+                  presentation,
+                  ...(siblings[item.productId] ?? []).map(orderPresentation),
+                ]);
+                const presentationOptions = sortPresentations([...ORDER_PRESENTATIONS, ...existing]);
+                const invalid = item.invalidPresentation;
+                const noPrice = Boolean(item.productId) && !(item.unitPrice > 0);
                 const noWholesalePrice = Boolean(item.productId) && !hasWholesalePrice(item.product);
                 return (
                   <TableRow
@@ -345,7 +451,31 @@ export function OrderItemsEditor({
                         </Typography>
                       ) : null}
                     </TableCell>
-                    <TableCell>{item.product.unit}</TableCell>
+                    <TableCell>
+                      <TextField
+                        select
+                        size="small"
+                        value={invalid ?? presentation}
+                        error={Boolean(invalid)}
+                        helperText={
+                          invalid
+                            ? `No existe en ${invalid}. Hay: ${existing.join(", ")}`
+                            : undefined
+                        }
+                        // Producto fuera del catálogo: no hay otra presentación a la que cambiar.
+                        disabled={disabled || !item.productId}
+                        onChange={(e) => void updatePresentation(item, e.target.value)}
+                        SelectProps={{ onOpen: () => void loadSiblings(item.productId) }}
+                        inputProps={{ "aria-label": `Presentación de ${item.product.name}` }}
+                        sx={{ width: 112 }}
+                      >
+                        {presentationOptions.map((option) => (
+                          <MenuItem key={option} value={option}>
+                            {option}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </TableCell>
                     <TableCell align="right">
                       <TextField
                         type="number"
@@ -387,13 +517,19 @@ export function OrderItemsEditor({
                       align="right"
                       sx={wholesale ? { color: WHOLESALE_COLOR, fontWeight: 700 } : undefined}
                     >
-                      ${item.unitPrice.toFixed(2)}
+                      {invalid ? (
+                        "—"
+                      ) : noPrice ? (
+                        <Typography variant="body2" color="error">Sin precio</Typography>
+                      ) : (
+                        `$${item.unitPrice.toFixed(2)}`
+                      )}
                     </TableCell>
                     <TableCell
                       align="right"
                       sx={wholesale ? { color: WHOLESALE_COLOR, fontWeight: 700 } : undefined}
                     >
-                      ${(item.quantity * item.unitPrice).toFixed(2)}
+                      {invalid || noPrice ? "—" : `$${(item.quantity * item.unitPrice).toFixed(2)}`}
                     </TableCell>
                     <TableCell align="center">
                       <Tooltip title="Quitar producto">

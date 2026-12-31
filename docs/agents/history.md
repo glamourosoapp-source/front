@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-30 — Presentación específica en los pedidos
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/presentacion-pedido / este commit
+- Qué se hizo: La nota, el detalle y el Excel dicen Caja, 20L, Pieza… En la captura la presentación se elige por fila y cambia al SKU correspondiente; si no existe, la fila queda en error y no se guarda.
+- Archivos clave: `src/components/orders/OrderItemsEditor.tsx`, `OrderPrintSheet.tsx`, `shared/src/order-presentation.ts`
+- Decisiones: D-012
+- Pendientes: —
+
 ## 2026-12-28 — Migración a configuración agnóstica de IA
 - Herramienta / agente: Claude Code
 - Rama / commits: chore/agents-migration / este commit

@@ -49,3 +49,11 @@ Solo las de este repo; las que cruzan repos están en el `docs/agents/decisions.
 - Decisión: `PeriodPicker`, con `DayPicker` y `RangePicker`.
 - Consecuencias: No usar `<input type="date">` en pantallas nuevas.
 - Fuente: 8fa98b6
+
+## D-012 — La presentación de una partida se deduce del producto
+- Fecha: 2026-12-30
+- Estado: vigente
+- Contexto: La nota decía "litro" o "pieza" y almacén se equivocaba al separar y cargar.
+- Decisión: `orderPresentation` (`shared/`) da Pieza, Caja, 1L, 5L, 20L… al mostrar; `order_items.unit` no cambia. Una presentación inexistente bloquea el guardado.
+- Consecuencias: Sirve para pedidos ya levantados, del agente y de la caja, sin migración. Caja es la ligada a su pieza (`pack_of_product_id`), no la que trae `units_per_package`.
+- Fuente: petición del usuario

@@ -1,5 +1,5 @@
 # Progreso del proyecto — Front
-_Última actualización: 2026-12-28 por Claude Code_
+_Última actualización: 2026-12-30 por Claude Code_
 
 ## Estado actual
 Panel y caja en producción. `main` está en `9f93306` (2026-12-23); `staging` lleva lo mismo más el Mapa de oportunidad.
