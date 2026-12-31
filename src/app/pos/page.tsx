@@ -110,6 +110,7 @@ import {
   PRICING_TIERS,
   POS_PAYMENT_METHODS,
   POS_RETURNABLE_CONTAINER_ITEM_NAME,
+  isPaidOnDelivery,
   posPaymentMethodLabel,
 } from "@glamouroso/shared/constants";
 import { POS_CLOCK_SKEW_WARN_MS } from "@glamouroso/shared/pos-sync";
@@ -1040,10 +1041,11 @@ export default function PosPage() {
         });
         window.setTimeout(() => setSuccessChange(null), 2600);
         closeTicket(ticket.id);
+        const done = isPaidOnDelivery(sale.paymentMethod)
+          ? "Venta a domicilio registrada, se cobra al entregar"
+          : "Venta a domicilio cobrada";
         toast.success(
-          sale.deliveryOrder
-            ? `Venta a domicilio cobrada: pedido ${sale.deliveryOrder.orderNumber}`
-            : "Venta a domicilio cobrada",
+          sale.deliveryOrder ? `${done}: pedido ${sale.deliveryOrder.orderNumber}` : done,
         );
         if (print) void printSale(sale);
         focusCode();
@@ -1981,6 +1983,7 @@ export default function PosPage() {
         }
         charging={charging}
         printerReady={printerOnline}
+        allowPayOnDelivery={isDelivery}
         onClose={() => {
           setDialog(null);
           focusCode();
@@ -2083,7 +2086,9 @@ export default function PosPage() {
             <div className="pos-total-label" style={{ color: "#ffe443" }}>
               {successChange.paymentMethod === POS_PAYMENT_METHODS.CASH
                 ? "Cambio a entregar"
-                : `Cobrado con ${posPaymentMethodLabel(successChange.paymentMethod).toLowerCase()}`}
+                : isPaidOnDelivery(successChange.paymentMethod)
+                  ? "Por cobrar al entregar"
+                  : `Cobrado con ${posPaymentMethodLabel(successChange.paymentMethod).toLowerCase()}`}
             </div>
             <div className="change">
               {successChange.paymentMethod === POS_PAYMENT_METHODS.CASH

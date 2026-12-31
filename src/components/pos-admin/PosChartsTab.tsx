@@ -97,6 +97,8 @@ const PAYMENTS = [
   { key: POS_PAYMENT_METHODS.CASH, color: "#16a34a" },
   { key: POS_PAYMENT_METHODS.CARD, color: "#06a6e0" },
   { key: POS_PAYMENT_METHODS.TRANSFER, color: "#7c3aed" },
+  // A domicilio, por cobrar al entregar: no es efectivo de la tienda.
+  { key: POS_PAYMENT_METHODS.ON_DELIVERY, color: "#d97706" },
 ];
 
 const TOOLTIP_STYLE = {

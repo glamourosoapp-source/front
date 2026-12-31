@@ -15,7 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ORDER_STATUS_OPTIONS, PAYMENT_METHOD_OPTIONS, PAYMENT_STATUS_OPTIONS } from "@/constants/orders";
-import { CONTAINER_UNIT_PRICE, type PricingTier } from "@glamouroso/shared";
+import { CONTAINER_UNIT_PRICE, isPaidOnDelivery, type PricingTier } from "@glamouroso/shared";
 import {
   OrderItemsEditor,
   lineItemsFromOrder,
@@ -122,8 +122,10 @@ export function OrderEditDialog({ open, order, onClose, onSaved }: OrderEditDial
             <Alert severity="info" sx={{ mb: 2 }}>
               Venta a domicilio de la sucursal{" "}
               <strong>{order?.posSale?.branch?.name ?? order?.posSale?.branch?.code ?? ""}</strong>
-              {order?.posSale ? ` (ticket ${order.posSale.ticketNumber})` : ""}: se cobró en la caja, así
-              que sus productos y su total no se editan aquí. Cancelar el pedido anula el ticket de la
+              {order?.posSale ? ` (ticket ${order.posSale.ticketNumber})` : ""}:{" "}
+              {isPaidOnDelivery(order?.posSale?.paymentMethod)
+                ? "se paga en efectivo al entregar. El pedido se levantó en la caja"
+                : "se cobró en la caja"}, así que sus productos y su total no se editan aquí. Cancelar el pedido anula el ticket de la
               caja.
             </Alert>
           ) : null}

@@ -3,7 +3,7 @@ import { FACTORY_RETURN_REASON_LABELS, POS_RETURN_REASON_LABELS } from "@glamour
 import type { CustomerReturnTicket } from "@/lib/pos/customer-return";
 import type { TicketEmphasis, TicketSettings } from "@glamouroso/shared";
 import { ticketFooterLines, ticketHeaderBlock } from "@glamouroso/shared";
-import { POS_PAYMENT_METHODS, posPaymentMethodLabel } from "@glamouroso/shared/constants";
+import { POS_PAYMENT_METHODS, isPaidOnDelivery, posPaymentMethodLabel } from "@glamouroso/shared/constants";
 import { bulkBreakdownParts, type BulkBreakdown } from "@/lib/pos/bulk-breakdown";
 import { deliveryTicketLines, isHomeDeliverySale } from "@/lib/pos/delivery-ticket";
 
@@ -284,7 +284,11 @@ function appendTicket(
   builder.bold(true).size(settings.totalSize);
   builder.row("TOTAL", money(sale.total));
   builder.size("normal").bold(false);
-  if (settings.showPaymentDetail) {
+  if (isPaidOnDelivery(sale.paymentMethod)) {
+    // Va siempre, aunque el detalle de pago esté apagado: el repartidor cobra con este papel.
+    builder.bold(true).row("POR COBRAR AL ENTREGAR", money(sale.total));
+    builder.bold(false);
+  } else if (settings.showPaymentDetail) {
     // Con tarjeta o transferencia no hay cambio que verificar: va la forma de pago.
     if (sale.paymentMethod === POS_PAYMENT_METHODS.CASH || !sale.paymentMethod) {
       builder.row("Pago con", money(sale.amountTendered));
@@ -310,7 +314,8 @@ export function buildTicketEscPos(
   const builder = new EscPosBuilder(settings);
   // Primero el cajón, para que abra mientras el ticket sale. Una sola vez
   // aunque se impriman copias.
-  if (options.openDrawer && !options.reprint) builder.openDrawer();
+  // El pago al entregar no mete dinero a la caja: el cajón se queda cerrado.
+  if (options.openDrawer && !options.reprint && !isPaidOnDelivery(sale.paymentMethod)) builder.openDrawer();
   // Cada copia se imprime completa y con su propio corte: la primera es del
   // cliente y las siguientes quedan marcadas como copia de la sucursal.
   for (let copy = 0; copy < settings.copies; copy += 1) {

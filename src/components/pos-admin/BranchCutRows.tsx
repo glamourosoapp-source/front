@@ -69,7 +69,18 @@ const PAYMENT_SEGMENTS = [
   { key: POS_PAYMENT_METHODS.CASH, color: "#16a34a" },
   { key: POS_PAYMENT_METHODS.CARD, color: "#06a6e0" },
   { key: POS_PAYMENT_METHODS.TRANSFER, color: "#7c3aed" },
+  // A domicilio, por cobrar al entregar: no es efectivo de la tienda.
+  { key: POS_PAYMENT_METHODS.ON_DELIVERY, color: "#d97706" },
 ];
+
+/** Columnas del detalle: "Efectivo al entregar" solo si hubo, para no ensanchar la tabla de siempre. */
+function detailSegments(buckets: Record<string, CutTotals>) {
+  return PAYMENT_SEGMENTS.filter(
+    (segment) =>
+      segment.key !== POS_PAYMENT_METHODS.ON_DELIVERY ||
+      Object.values(buckets).some((totals) => totals.byPayment[segment.key]),
+  );
+}
 
 /** Más días que esto y el detalle de cada sucursal se agrupa por semana vie–jue. */
 const MAX_DAY_ROWS = 62;
@@ -468,7 +479,7 @@ export function BranchCutRows({
                       <thead>
                         <tr>
                           <th>{byWeek ? "Semana" : "Día"}</th>
-                          {PAYMENT_SEGMENTS.map((segment) => (
+                          {detailSegments(cut.buckets).map((segment) => (
                             <th key={segment.key} style={{ textAlign: "right" }}>
                               {posPaymentMethodLabel(segment.key)}
                             </th>
@@ -501,7 +512,7 @@ export function BranchCutRows({
                                 ) : null}
                                 {outsideWeek ? <span className="pos-cut-note">semana anterior</span> : null}
                               </td>
-                              {PAYMENT_SEGMENTS.map((segment) => (
+                              {detailSegments(cut.buckets).map((segment) => (
                                 <td key={segment.key} style={{ textAlign: "right" }}>
                                   {totals.byPayment[segment.key] ? formatMoney(totals.byPayment[segment.key]) : "—"}
                                 </td>

@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import type { TicketEmphasis, TicketSettings } from "@glamouroso/shared";
 import { ticketFooterLines, ticketHeaderBlock } from "@glamouroso/shared";
-import { POS_PAYMENT_METHODS, posPaymentMethodLabel } from "@glamouroso/shared/constants";
+import { POS_PAYMENT_METHODS, isPaidOnDelivery, posPaymentMethodLabel } from "@glamouroso/shared/constants";
 import { ticketColumns } from "@/lib/print/escpos";
 import { encodeCode39 } from "@/lib/print/code39";
 import type { PosSale, PosSaleItem } from "@/types";
@@ -194,7 +194,12 @@ export function TicketDocument({
         <span>TOTAL</span>
         <span>{money(sale.total)}</span>
       </div>
-      {settings.showPaymentDetail ? (
+      {isPaidOnDelivery(sale.paymentMethod) ? (
+        <div style={{ ...rowStyle, fontWeight: 700 }}>
+          <span>POR COBRAR AL ENTREGAR</span>
+          <span>{money(sale.total)}</span>
+        </div>
+      ) : settings.showPaymentDetail ? (
         sale.paymentMethod === POS_PAYMENT_METHODS.CASH || !sale.paymentMethod ? (
           <>
             <div style={rowStyle}>

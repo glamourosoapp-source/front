@@ -25,6 +25,7 @@ import {
   folioComputedTotal,
   folioTotalIsAdjusted,
   folioTypedContainerExchange,
+  isPaidOnDelivery,
   knownOrderPaymentMethod,
 } from "@glamouroso/shared";
 import type { FolioLines } from "@glamouroso/shared";
@@ -135,7 +136,9 @@ export function ConfirmDeliveryDialog({
 
   const rowId = row?.id ?? null;
   const correcting = Boolean(row?.deliveryConfirmedAt);
-  const fromPos = Boolean(row?.posSaleId);
+  /** Ya se cobró en la caja: el pago no se toca. Con "Efectivo al entregar" se confirma aquí. */
+  const payOnDelivery = isPaidOnDelivery(row?.posSale?.paymentMethod);
+  const fromPos = Boolean(row?.posSaleId) && !payOnDelivery;
 
   // Cada renglón abre con sus propios valores: los capturados si ya estaba
   // confirmado, los de omisión si no.
@@ -669,6 +672,13 @@ export function ConfirmDeliveryDialog({
                 </Alert>
               ) : (
                 <>
+                  {payOnDelivery ? (
+                    <Alert severity="warning">
+                      Venta a domicilio de la sucursal{" "}
+                      <strong>{row.posSale?.branch?.name ?? row.posSale?.branch?.code ?? ""}</strong>: se cobra en
+                      efectivo al entregar. Confirma si se recibió el pago.
+                    </Alert>
+                  ) : null}
                   <div className="folio-confirm-field">
                     <span className="folio-confirm-label">Pago</span>
                     <FilterSegmented

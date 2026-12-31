@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-30 — Efectivo al entregar en la venta a domicilio
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/efectivo-entrega / este commit
+- Qué se hizo: Cuarta forma de pago (F8) en el cobro a domicilio. Ticket con POR COBRAR AL ENTREGAR, sin abrir el cajón; renglón propio en cortes, gráficas y exportes; Folios deja capturar el pago.
+- Archivos clave: `src/components/pos/PosChargeDialog.tsx`, `src/lib/print/escpos.ts`, `src/components/folios/ConfirmDeliveryDialog.tsx`
+- Decisiones: D-026 (raíz)
+- Pendientes: aprobar el Back en Railway; después integrar el Front a `main`; OTA de Supervisor
+
 ## 2026-12-28 — Migración a configuración agnóstica de IA
 - Herramienta / agente: Claude Code
 - Rama / commits: chore/agents-migration / este commit

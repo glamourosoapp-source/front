@@ -1,5 +1,5 @@
 import type ExcelJSTypes from "exceljs";
-import { POS_PAYMENT_METHOD_VALUES, POS_SALE_KINDS, posPaymentMethodLabel } from "@glamouroso/shared/constants";
+import { POS_PAYMENT_METHOD_VALUES, POS_SALE_KINDS, isPaidOnDelivery, posPaymentMethodLabel } from "@glamouroso/shared/constants";
 import { formatMoney } from "@/lib/format-money";
 
 /**
@@ -45,11 +45,21 @@ export function paymentBreakdownLabel(
     const row = rows.find((item) => item.paymentMethod === method);
     return `${posPaymentMethodLabel(method)} ${formatMoney(row?.total ?? 0)}`;
   });
+  // Solo cuando hubo: no es efectivo de la tienda, lo cobra quien entrega.
+  const onDelivery = rows.find((item) => isPaidOnDelivery(item.paymentMethod));
+  if (onDelivery) methods.push(`${posPaymentMethodLabel(onDelivery.paymentMethod)} ${formatMoney(onDelivery.total)}`);
   const delivery = summary.byKind?.find((item) => item.kind === POS_SALE_KINDS.HOME_DELIVERY);
   if (delivery?.tickets) methods.push(`a domicilio ${formatMoney(delivery.total)}`);
   // Las formas de pago ya vienen netas: se dice cuánto se devolvió.
   if (summary.returns?.count) methods.push(`devoluciones -${formatMoney(summary.returns.total)}`);
   return methods.join(" · ");
+}
+
+/** "Cobrado con tarjeta"; lo que se paga al recibir no se ha cobrado en la tienda. */
+function chargedLabel(method: string): string {
+  return isPaidOnDelivery(method)
+    ? "Efectivo al entregar (no entra a la caja)"
+    : `Cobrado con ${posPaymentMethodLabel(method).toLowerCase()}`;
 }
 
 /** Renglones "Vendido" y "Devoluciones de cliente" del corte; vacío si no hubo devoluciones. */
@@ -113,7 +123,7 @@ export async function exportPosReportToXlsx(params: {
   resumen.addRow(["Ticket promedio", formatMoney(params.summary.avgTicket)]);
   resumen.addRow(["Artículos vendidos", params.summary.itemsCount]);
   for (const row of params.summary.byPaymentMethod ?? []) {
-    resumen.addRow([`Cobrado con ${posPaymentMethodLabel(row.paymentMethod).toLowerCase()}`, formatMoney(row.total)]);
+    resumen.addRow([chargedLabel(row.paymentMethod), formatMoney(row.total)]);
   }
   const deliveryRow = deliveryRowOf(params.summary);
   if (deliveryRow) resumen.addRow(deliveryRow);
@@ -181,7 +191,7 @@ export async function exportPosReportToPdf(params: {
       ["Ticket promedio", formatMoney(params.summary.avgTicket)],
       ["Artículos vendidos", String(params.summary.itemsCount)],
       ...(params.summary.byPaymentMethod ?? []).map((row) => [
-        `Cobrado con ${posPaymentMethodLabel(row.paymentMethod).toLowerCase()}`,
+        chargedLabel(row.paymentMethod),
         formatMoney(row.total),
       ]),
       ...(deliveryRowOf(params.summary) ? [deliveryRowOf(params.summary)!] : []),
