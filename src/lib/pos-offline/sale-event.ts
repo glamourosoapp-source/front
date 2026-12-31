@@ -2,6 +2,7 @@
 
 import {
   POS_PAYMENT_METHODS,
+  isPaidOnDelivery,
   POS_SALE_UNITS,
   POS_SALE_STATUS,
   type PosPaymentMethod,
@@ -56,6 +57,7 @@ export function settlePayment(input: Pick<BuildSaleInput, "paymentMethod" | "amo
   amountTendered: number;
   changeAmount: number;
 } {
+  if (isPaidOnDelivery(input.paymentMethod)) return { amountTendered: 0, changeAmount: 0 };
   if (input.paymentMethod !== POS_PAYMENT_METHODS.CASH) {
     return { amountTendered: round2(input.total), changeAmount: 0 };
   }

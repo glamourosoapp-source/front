@@ -2,6 +2,7 @@ import { z } from "zod";
 import { paginationSchema } from "./common";
 import {
   FACTORY_RETURN_REASONS,
+  POS_DELIVERY_PAYMENT_METHOD_VALUES,
   POS_PAYMENT_METHOD_VALUES,
   POS_SALE_KINDS,
   POS_SALE_STATUS,
@@ -125,7 +126,7 @@ export const createPosHomeDeliverySchema = z.object({
     .min(1)
     .max(200),
   discount: z.coerce.number().min(0).max(1_000_000).default(0),
-  paymentMethod: z.enum(POS_PAYMENT_METHOD_VALUES).default(POS_PAYMENT_METHOD_VALUES[0]),
+  paymentMethod: z.enum(POS_DELIVERY_PAYMENT_METHOD_VALUES).default(POS_PAYMENT_METHOD_VALUES[0]),
   amountTendered: z.coerce.number().min(0).max(1_000_000),
   /** Notas del ticket (las del cobro, F4). */
   notes: optionalString,

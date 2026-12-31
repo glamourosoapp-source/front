@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Button, Chip, IconButton, Tooltip } from "@mui/material";
 import { Ban, StickyNote, Undo2 } from "lucide-react";
-import { ORDER_STATUS, PAYMENT_STATUS, civilDaysBetween, folioTone } from "@glamouroso/shared";
+import { ORDER_STATUS, PAYMENT_STATUS, civilDaysBetween, folioTone, isPaidOnDelivery } from "@glamouroso/shared";
 import type { FolioTone } from "@glamouroso/shared";
 import { GlamLoader } from "@/components/ui/GlamLoader";
 import {
@@ -226,9 +226,11 @@ export function FoliosTable({
                     variant={confirmed ? "filled" : "outlined"}
                   />
                   <small>
-                    {row.posSaleId
+                    {row.posSaleId && !isPaidOnDelivery(row.posSale?.paymentMethod)
                       ? `Cobrado en caja${row.paymentMethod ? ` · ${paymentMethodLabel(row.paymentMethod)}` : ""}`
-                      : row.paymentMethod
+                      : row.posSaleId && !confirmed
+                        ? "Efectivo al entregar"
+                        : row.paymentMethod
                         ? paymentMethodLabel(row.paymentMethod)
                         : ""}
                   </small>

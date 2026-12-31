@@ -1,5 +1,5 @@
 # Progreso del proyecto — Front
-_Última actualización: 2026-12-28 por Claude Code_
+_Última actualización: 2026-12-30 por Claude Code_
 
 ## Estado actual
 Panel y caja en producción. `main` está en `9f93306` (2026-12-23); `staging` lleva lo mismo más el Mapa de oportunidad.
@@ -7,6 +7,7 @@ Typecheck y 26 pruebas en verde el 2026-12-28. El build no se corrió ese día.
 
 ## En curso
 - [ ] `feat/rutas`: módulo de rutas, solo a `staging` (nunca a `main` hasta que el usuario lo pida). Listos: menú, planes, armado y mapa de Google (falta la clave). En vivo listo. `feat/chofer` agrega acceso y reportes del chofer: se publica en staging después del Back.
+- [ ] `feat/efectivo-entrega`: integrar a `main` cuando el Back esté aprobado (antes, el servidor rechaza esa forma de pago).
 - [ ] Integrar `chore/agents-migration`.
 
 ## Siguiente

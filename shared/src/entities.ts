@@ -234,7 +234,8 @@ export interface FolioRow {
   containersFee?: string | number;
   discount?: string | number | null;
   posSaleId: string | null;
-  posSale: { branch?: { id: string; code: string; name: string } | null } | null;
+  /** `paymentMethod` es el de la caja: con "on_delivery" el pago se confirma en Folios. */
+  posSale: { paymentMethod?: string; branch?: { id: string; code: string; name: string } | null } | null;
   customer: { id: string; name: string } | null;
   creator: { id: string; name: string; team?: { id: string; name: string } | null } | null;
 }
@@ -357,6 +358,7 @@ export interface Order {
     id: string;
     ticketNumber: string;
     status: PosSaleStatus;
+    paymentMethod?: string;
     branch?: { id: string; code: string; name: string } | null;
   } | null;
   customer?: Customer;

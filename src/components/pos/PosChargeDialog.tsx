@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Dialog, DialogContent, DialogTitle, TextField } from "@mui/material";
 import { Printer, Receipt, StickyNote, X } from "lucide-react";
-import { POS_PAYMENT_METHODS, type PosPaymentMethod } from "@glamouroso/shared/constants";
+import { POS_PAYMENT_METHODS, isPaidOnDelivery, type PosPaymentMethod } from "@glamouroso/shared/constants";
 import { formatMoney } from "@/lib/format-money";
 import { usePosShortcuts } from "@/hooks/usePosShortcuts";
 
@@ -26,6 +26,8 @@ interface PosChargeDialogProps {
   onCharge: (params: PosChargeParams) => void;
   charging: boolean;
   printerReady: boolean;
+  /** Venta a domicilio: agrega "Efectivo al entregar". En mostrador no existe. */
+  allowPayOnDelivery?: boolean;
 }
 
 const BILLS = [50, 100, 200, 500, 1000];
@@ -34,7 +36,7 @@ const BILLS = [50, 100, 200, 500, 1000];
 const METHODS: Array<{
   value: PosPaymentMethod;
   label: string;
-  key: "F5" | "F6" | "F7";
+  key: "F5" | "F6" | "F7" | "F8";
   hint: string | null;
 }> = [
   { value: POS_PAYMENT_METHODS.CASH, label: "Efectivo", key: "F5", hint: null },
@@ -51,6 +53,13 @@ const METHODS: Array<{
     hint: "Confirma aquí cuando veas la transferencia recibida por el total exacto.",
   },
 ];
+
+const PAY_ON_DELIVERY: (typeof METHODS)[number] = {
+  value: POS_PAYMENT_METHODS.ON_DELIVERY,
+  label: "Efectivo al entregar",
+  key: "F8",
+  hint: "No recibas dinero en la caja: el cliente paga en efectivo cuando le entreguen. El pedido queda sin pagar.",
+};
 
 /**
  * Cobro (F12), con el mismo acomodo que eleventa: total gigante, "Pagó con",
@@ -69,6 +78,7 @@ export function PosChargeDialog({
   onCharge,
   charging,
   printerReady,
+  allowPayOnDelivery = false,
 }: PosChargeDialogProps) {
   const [method, setMethod] = useState<PosPaymentMethod>(POS_PAYMENT_METHODS.CASH);
   const [tendered, setTendered] = useState(String(total.toFixed(2)));
@@ -88,7 +98,10 @@ export function PosChargeDialog({
   const amount = isCash ? Number(tendered.replace(",", ".")) || 0 : total;
   const change = useMemo(() => Math.round((amount - total) * 100) / 100, [amount, total]);
   const insufficient = isCash && change < 0;
-  const selected = METHODS.find((item) => item.value === method) ?? METHODS[0]!;
+  const methods = allowPayOnDelivery ? [...METHODS, PAY_ON_DELIVERY] : METHODS;
+  const selected = methods.find((item) => item.value === method) ?? METHODS[0]!;
+  const onDelivery = isPaidOnDelivery(method);
+  const action = onDelivery ? "Registrar" : "Cobrar";
 
   const charge = (print: boolean) => {
     if (insufficient || charging) return;
@@ -96,7 +109,7 @@ export function PosChargeDialog({
   };
 
   // Dentro del cobro manda este diálogo: F1 imprime, F2 no, F4 notas,
-  // F5/F6/F7 eligen el método, ESC sale.
+  // F5/F6/F7 (y F8 a domicilio) eligen el método, ESC sale.
   usePosShortcuts(
     useMemo(
       () => ({
@@ -106,9 +119,12 @@ export function PosChargeDialog({
         F5: () => setMethod(POS_PAYMENT_METHODS.CASH),
         F6: () => setMethod(POS_PAYMENT_METHODS.CARD),
         F7: () => setMethod(POS_PAYMENT_METHODS.TRANSFER),
+        F8: () => {
+          if (allowPayOnDelivery) setMethod(POS_PAYMENT_METHODS.ON_DELIVERY);
+        },
         Escape: () => onClose(),
       }),
-      [charge, onClose]
+      [charge, onClose, allowPayOnDelivery]
     ),
     open
   );
@@ -125,7 +141,7 @@ export function PosChargeDialog({
             </div>
 
             <div className="pos-methods" role="radiogroup" aria-label="Forma de pago">
-              {METHODS.map((item) => (
+              {methods.map((item) => (
                 <button
                   key={item.value}
                   type="button"
@@ -183,7 +199,9 @@ export function PosChargeDialog({
               </>
             ) : (
               <div className="pos-method-hint" data-testid="pos-method-hint">
-                <div className="pos-total-label">Se cobra con {selected.label.toLowerCase()}</div>
+                <div className="pos-total-label">
+                  {onDelivery ? "Se cobra al entregar" : `Se cobra con ${selected.label.toLowerCase()}`}
+                </div>
                 <div className="value">{formatMoney(total)}</div>
                 <p>{selected.hint}</p>
               </div>
@@ -210,7 +228,7 @@ export function PosChargeDialog({
               disabled={insufficient || charging}
               onClick={() => charge(true)}
             >
-              F1 · Cobrar e imprimir
+              F1 · {action} e imprimir
             </Button>
             <Button
               variant="outlined"
@@ -218,7 +236,7 @@ export function PosChargeDialog({
               disabled={insufficient || charging}
               onClick={() => charge(false)}
             >
-              F2 · Cobrar sin imprimir
+              F2 · {action} sin imprimir
             </Button>
             <Button color="inherit" startIcon={<X size={18} />} onClick={onClose} disabled={charging}>
               ESC · Cancelar

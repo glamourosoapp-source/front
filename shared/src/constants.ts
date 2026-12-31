@@ -330,6 +330,7 @@ export const POS_TO_ORDER_PAYMENT_METHOD: Record<string, string> = {
   cash: "efectivo",
   card: "tarjeta",
   transfer: "transferencia",
+  on_delivery: "efectivo",
 };
 
 /**
@@ -337,17 +338,29 @@ export const POS_TO_ORDER_PAYMENT_METHOD: Record<string, string> = {
  * cajero dice cómo pagó el cliente y el ticket lo registra; no hay terminal ni
  * conciliación bancaria conectadas. Con tarjeta o transferencia se cobra el
  * total exacto (sin "pagó con" ni cambio).
+ *
+ * `on_delivery` (2026-12-30) es solo de la venta a domicilio: el cliente paga en
+ * efectivo cuando recibe. Cuenta como venta de la sucursal en su propio renglón,
+ * nunca como efectivo de la tienda, y el pedido nace Sin pagar.
  */
 export const POS_PAYMENT_METHODS = {
   CASH: "cash",
   CARD: "card",
   TRANSFER: "transfer",
+  ON_DELIVERY: "on_delivery",
 } as const;
 
+/** Lo que acepta un ticket de mostrador (y la cola sin red). */
 export const POS_PAYMENT_METHOD_VALUES = [
   POS_PAYMENT_METHODS.CASH,
   POS_PAYMENT_METHODS.CARD,
   POS_PAYMENT_METHODS.TRANSFER,
+] as const;
+
+/** Lo que acepta una venta a domicilio: lo de mostrador más el pago al recibir. */
+export const POS_DELIVERY_PAYMENT_METHOD_VALUES = [
+  ...POS_PAYMENT_METHOD_VALUES,
+  POS_PAYMENT_METHODS.ON_DELIVERY,
 ] as const;
 
 /** Etiqueta que ve el cajero, el administrador y el cliente en el ticket. */
@@ -355,7 +368,13 @@ export const POS_PAYMENT_METHOD_LABELS: Record<string, string> = {
   [POS_PAYMENT_METHODS.CASH]: "Efectivo",
   [POS_PAYMENT_METHODS.CARD]: "Tarjeta",
   [POS_PAYMENT_METHODS.TRANSFER]: "Transferencia",
+  [POS_PAYMENT_METHODS.ON_DELIVERY]: "Efectivo al entregar",
 };
+
+/** ¿El cliente paga en efectivo al recibir? Ese dinero no entra a la caja de la tienda. */
+export function isPaidOnDelivery(paymentMethod: string | null | undefined): boolean {
+  return paymentMethod === POS_PAYMENT_METHODS.ON_DELIVERY;
+}
 
 export function posPaymentMethodLabel(value: string | null | undefined): string {
   return POS_PAYMENT_METHOD_LABELS[value ?? ""] ?? POS_PAYMENT_METHOD_LABELS[POS_PAYMENT_METHODS.CASH]!;
