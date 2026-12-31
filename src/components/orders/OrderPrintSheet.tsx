@@ -11,7 +11,7 @@ import {
 } from "@/constants/orders";
 import { businessTimeZone } from "@/lib/business-time";
 import { formatDateOnly } from "@/lib/format-date-only";
-import { orderNoteAddress, taxRegimeLabel } from "@glamouroso/shared";
+import { orderItemPresentation, orderNoteAddress, taxRegimeLabel, type PresentationProduct } from "@glamouroso/shared";
 import type { Order } from "@/types";
 
 function money(value: string | number | undefined) {
@@ -44,6 +44,8 @@ export interface PrintableOrder extends Omit<Order, "items"> {
     priceTier?: "retail" | "wholesale";
     total: string | number;
     notes?: string | null;
+    /** De aquí sale la presentación (20L, Caja…); null si ya no está en el catálogo. */
+    product?: PresentationProduct | null;
   }>;
 }
 
@@ -253,7 +255,7 @@ export function OrderNote({ order }: { order: PrintableOrder }) {
             return (
               <tr key={item.id}>
                 <td style={{ ...cell, textAlign: "center" }}>{Number(item.quantity)}</td>
-                <td style={{ ...cell, textAlign: "center" }}>{item.unit || "—"}</td>
+                <td style={{ ...cell, textAlign: "center", fontWeight: 700 }}>{orderItemPresentation(item)}</td>
                 <td style={cell}>
                   {item.productName}
                   {wholesale ? <span style={wholesaleTag}>MAYOREO</span> : null}

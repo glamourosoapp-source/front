@@ -31,7 +31,7 @@ import {
   paymentStatusLabel,
 } from "@/constants/orders";
 import { DetailField } from "@/components/ui/DetailField";
-import { customerLocationMapsUrl } from "@glamouroso/shared";
+import { customerLocationMapsUrl, orderItemPresentation } from "@glamouroso/shared";
 import { httpClient, getApiErrorMessage } from "@/services/http-client";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { usePermissions } from "@/lib/permissions";
@@ -77,6 +77,7 @@ type OrderDetail = Omit<Order, "items"> & {
     priceTier?: "retail" | "wholesale";
     total: string | number;
     notes?: string | null;
+    product?: NonNullable<Order["items"]>[number]["product"];
   }>;
 };
 
@@ -427,7 +428,7 @@ export default function OrderDetailPage() {
               <TableHead>
                 <TableRow>
                   <TableCell>Producto</TableCell>
-                  <TableCell>Unidad</TableCell>
+                  <TableCell>Presentación</TableCell>
                   <TableCell align="right">Cantidad</TableCell>
                   <TableCell>Lista</TableCell>
                   <TableCell align="right">Precio unit.</TableCell>
@@ -454,7 +455,7 @@ export default function OrderDetailPage() {
                           </Typography>
                         ) : null}
                       </TableCell>
-                      <TableCell>{item.unit || "—"}</TableCell>
+                      <TableCell>{orderItemPresentation(item)}</TableCell>
                       <TableCell align="right">{Number(item.quantity)}</TableCell>
                       <TableCell sx={wholesaleText}>
                         {wholesale ? "Mayoreo" : "Menudeo"}

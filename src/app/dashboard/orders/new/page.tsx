@@ -23,6 +23,7 @@ import {
 } from "@glamouroso/shared";
 import {
   OrderItemsEditor,
+  lineItemsError,
   lineItemsFromOrder,
   lineItemsPayload,
   orderTotals,
@@ -309,6 +310,11 @@ export default function NewOrderPage() {
   function validateForm() {
     if (lineItems.length === 0) {
       toast.error("Agrega al menos un producto al pedido");
+      return false;
+    }
+    const itemsError = lineItemsError(lineItems);
+    if (itemsError) {
+      toast.error(itemsError);
       return false;
     }
     if (!selectedCustomer) {

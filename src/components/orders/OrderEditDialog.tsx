@@ -18,6 +18,7 @@ import { ORDER_STATUS_OPTIONS, PAYMENT_METHOD_OPTIONS, PAYMENT_STATUS_OPTIONS } 
 import { CONTAINER_UNIT_PRICE, isPaidOnDelivery, type PricingTier } from "@glamouroso/shared";
 import {
   OrderItemsEditor,
+  lineItemsError,
   lineItemsFromOrder,
   lineItemsPayload,
   orderTotals,
@@ -84,6 +85,12 @@ export function OrderEditDialog({ open, order, onClose, onSaved }: OrderEditDial
     if (!order) return;
     if (itemsDirty && lineItems.length === 0) {
       toast.error("El pedido debe quedar con al menos un producto");
+      return;
+    }
+
+    const itemsError = itemsDirty ? lineItemsError(lineItems) : null;
+    if (itemsError) {
+      toast.error(itemsError);
       return;
     }
 

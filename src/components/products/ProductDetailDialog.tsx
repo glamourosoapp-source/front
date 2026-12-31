@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Stack, Typography } from "@mui/material";
+import { orderPresentation } from "@glamouroso/shared";
 import { Product } from "@/types";
 import { usePermissions } from "@/lib/permissions";
 
@@ -110,6 +111,7 @@ export function ProductDetailDialog({ product, loading, open, onClose, onEdit }:
             </DetailSection>
 
             <DetailSection title="Inventario y venta">
+              <DetailField label="Presentación" value={orderPresentation(product)} />
               <DetailField label="Unidad de venta" value={product.unit} />
               <DetailField
                 label="Stock actual"
@@ -127,7 +129,7 @@ export function ProductDetailDialog({ product, loading, open, onClose, onEdit }:
                 {product.unitsPerPackage != null ? (
                   <DetailField label="Unidades por empaque" value={String(product.unitsPerPackage)} />
                 ) : null}
-                {hasValue(presentation) ? <DetailField label="Presentacion" value={String(presentation)} /> : null}
+                {hasValue(presentation) ? <DetailField label="Contenido del envase" value={String(presentation)} /> : null}
                 {hasValue(productGroupKey) ? <DetailField label="Linea de producto" value={String(productGroupKey)} /> : null}
               </DetailSection>
             ) : null}

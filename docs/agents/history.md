@@ -13,6 +13,22 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2026-12-31 — Presentación en el catálogo
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/presentacion-pedido / este commit
+- Qué se hizo: El catálogo muestra la columna Presentación, deducida de cada producto. En el formulario se puede fijar otra; el campo anterior ahora se llama Contenido del envase.
+- Archivos clave: `src/app/dashboard/products/page.tsx`, `src/components/products/ProductFormDialog.tsx`
+- Decisiones: D-012
+- Pendientes: confirmar con el negocio la bolsa camiseta (¿pieza o kilo?)
+
+## 2026-12-30 — Presentación específica en los pedidos
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/presentacion-pedido / este commit
+- Qué se hizo: La nota, el detalle y el Excel dicen Caja, 20L, Pieza… En la captura la presentación se elige por fila y cambia al SKU correspondiente; si no existe, la fila queda en error y no se guarda.
+- Archivos clave: `src/components/orders/OrderItemsEditor.tsx`, `OrderPrintSheet.tsx`, `shared/src/order-presentation.ts`
+- Decisiones: D-012
+- Pendientes: —
+
 ## 2026-12-29 — App de chofer: acceso en Tripulación y reporte en En vivo
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/chofer (sobre feat/rutas, solo a staging) / este commit

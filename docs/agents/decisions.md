@@ -73,3 +73,11 @@ Solo las de este repo; las que cruzan repos están en el `docs/agents/decisions.
 - Decisión: Los dibujos salieron de Gemini sin letras; el logotipo se puso después desde el SVG de la marca. Hay un camión celeste y uno por color de ruta (`camion-0` a `camion-7`, en el orden de `COLORS` de `route-format.ts`). La bodega del pin va incrustada en `depot-image.ts`, porque un SVG usado como imagen no carga otros archivos.
 - Consecuencias: Agregar o cambiar un color de ruta exige también su camión. Los dibujos son adorno (`alt` vacío): el nombre del camión siempre va escrito.
 - Fuente: petición del usuario
+
+## D-012 — La presentación de una partida se deduce del producto
+- Fecha: 2026-12-30
+- Estado: vigente
+- Contexto: La nota decía "litro" o "pieza" y almacén se equivocaba al separar y cargar.
+- Decisión: `orderPresentation` (`shared/`) da Pieza, Caja, 1L, 5L, 20L… al mostrar; `order_items.unit` no cambia. Una presentación inexistente bloquea el guardado.
+- Consecuencias: Sirve para pedidos ya levantados, del agente y de la caja, sin migración. Caja es la ligada a su pieza (`pack_of_product_id`), no la que trae `units_per_package`. Si la deducción falla se fija en el catálogo (`variants.presentacionPedido`), que manda.
+- Fuente: petición del usuario

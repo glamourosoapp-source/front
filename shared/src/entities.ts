@@ -382,6 +382,10 @@ export interface Order {
       unit: string;
       price: string | number;
       wholesalePrice?: string | number | null;
+      /** Con estos dos y la categoría se deduce la presentación (20L, Caja…). */
+      lineId?: string | null;
+      packOfProductId?: string | null;
+      category?: { id: string; name: string; externalCode?: string } | null;
     } | null;
   }>;
 }

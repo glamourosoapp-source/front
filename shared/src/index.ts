@@ -1,5 +1,6 @@
 export * from "./api";
 export * from "./catalog-units";
+export * from "./order-presentation";
 export * from "./constants";
 export * from "./entities";
 export * from "./permissions";
