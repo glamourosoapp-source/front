@@ -13,6 +13,14 @@ Formato de cada entrada:
 - Pendientes: …
 ```
 
+## 2027-01-01 — Aviso de camión en camino en la caja
+- Herramienta / agente: Claude Code
+- Rama / commits: feat/camion-en-camino / este commit
+- Qué se hizo: Franja amarilla en la caja cuando fábrica envía el pedido de la sucursal, con botón Enterado. Aparece al momento y no le quita el foco al lector. Si el Back todavía no manda el dato, no sale nada.
+- Archivos clave: `src/components/pos/PosRestockNotice.tsx`, `src/app/pos/page.tsx`
+- Decisiones: D-027 (raíz)
+- Pendientes: se activa al aprobar el Back en Railway
+
 ## 2026-12-31 — Presentación en el catálogo
 - Herramienta / agente: Claude Code
 - Rama / commits: feat/presentacion-pedido / este commit

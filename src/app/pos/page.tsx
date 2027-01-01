@@ -47,6 +47,7 @@ import { usePosShortcuts } from "@/hooks/usePosShortcuts";
 import { useStoreDay } from "@/hooks/useStoreDay";
 import { PosCloseStoreConfirm, PosStoreDayGate } from "@/components/pos/PosStoreDayGate";
 import { PosWeeklySurveyGate } from "@/components/pos/PosWeeklySurveyGate";
+import { PosRestockNotice, useRestockNotice } from "@/components/pos/PosRestockNotice";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { usePosOffline } from "@/hooks/usePosOffline";
 import { posSync } from "@/lib/pos-offline/sync";
@@ -114,7 +115,7 @@ import {
   posPaymentMethodLabel,
 } from "@glamouroso/shared/constants";
 import { POS_CLOCK_SKEW_WARN_MS } from "@glamouroso/shared/pos-sync";
-import { DEFAULT_TICKET_SETTINGS, isAdminRole, type WeeklySurveyAnswers, type WeeklySurveyStatus } from "@glamouroso/shared";
+import { DEFAULT_TICKET_SETTINGS, isAdminRole, type RestockTruckNotice, type WeeklySurveyAnswers, type WeeklySurveyStatus } from "@glamouroso/shared";
 import type {
   PosCatalog,
   PosCatalogLine,
@@ -247,6 +248,9 @@ export default function PosPage() {
    * a dónde mandarla) y la pide la próxima vez que abra con red.
    */
   const [weeklySurvey, setWeeklySurvey] = useState<WeeklySurveyStatus | null>(null);
+  /** Fábrica ya envió el pedido de la sucursal: franja para que preparen bidón y devolución. */
+  const [restockNotice, setRestockNotice] = useState<RestockTruckNotice | null>(null);
+  const restockAlert = useRestockNotice(restockNotice);
   const surveyLocked =
     Boolean(session?.branch.code) && !noBranch && !storeLocked && storeDay.status === "open" && weeklySurvey?.pending === true;
   /** Algo tapa la caja (tienda sin abrir o encuesta del lunes): no se cobra. */
@@ -347,6 +351,7 @@ export default function PosPage() {
       setSession(data);
       setLastSale(data.lastSale ?? null);
       setWeeklySurvey(data.weeklySurvey ?? null);
+      setRestockNotice(data.restockNotice ?? null);
       setNoBranch(false);
       await persistSession(data);
     } catch (error) {
@@ -428,6 +433,22 @@ export default function PosPage() {
     });
     return unsubscribe;
   }, [subscribe, session?.branch.id, loadCatalog]);
+
+  // Fábrica envió (o la oficina recibió) el pedido de esta sucursal: se vuelve a
+  // pedir la sesión, que dice si hay que avisar. Con espera corta porque preparar
+  // un pedido puede mandar muchas señales seguidas.
+  useEffect(() => {
+    let timer: number | undefined;
+    const unsubscribe = subscribe((event) => {
+      if (event.type !== "restock_orders_changed" || event.branchId !== session?.branch.id) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void loadSession(), 1_500);
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [subscribe, session?.branch.id, loadSession]);
 
   useEffect(() => {
     focusCode();
@@ -1333,7 +1354,7 @@ export default function PosPage() {
   const canVoid = can("pos", "update");
 
   return (
-    <main className={`pos ${isReturn ? "pos-return-mode" : ""} ${isDelivery ? "pos-delivery-mode" : ""} ${noBranch ? "pos-has-banner" : ""}`}>
+    <main className={`pos ${isReturn ? "pos-return-mode" : ""} ${isDelivery ? "pos-delivery-mode" : ""} ${noBranch || restockAlert.visible ? "pos-has-banner" : ""}`}>
       {/* 1. Barra superior */}
       <header className="pos-topbar">
         <span className="pos-brand">
@@ -1493,6 +1514,14 @@ export default function PosPage() {
           puede cobrar ni registrar devoluciones. Entra con el usuario de caja de la sucursal, o
           asígnale una sucursal en Usuarios.
         </div>
+      ) : restockAlert.visible ? (
+        <PosRestockNotice
+          notice={restockAlert.visible}
+          onAcknowledge={() => {
+            restockAlert.acknowledge();
+            focusCode();
+          }}
+        />
       ) : null}
 
       {/* 2. Captura */}

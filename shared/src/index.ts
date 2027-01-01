@@ -16,6 +16,7 @@ export * from "./pos-store-hours";
 export * from "./pos-counts";
 export * from "./pos-price-lists";
 export * from "./pos-weekly-survey";
+export * from "./pos-restock-notice";
 export * from "./utils/customer-address";
 export * from "./utils/customer-billing";
 export * from "./utils/delivery-schedule";

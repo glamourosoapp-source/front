@@ -882,6 +882,50 @@
   font-size: 14px;
 }
 
+/* Fábrica ya envió el pedido: se ve desde lejos y se queda hasta "Enterado". */
+.pos-restock-notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  background: #ffe443;
+  border-bottom: 2px solid var(--glam-navy);
+  color: var(--glam-navy);
+}
+
+.pos-restock-notice > svg {
+  flex: none;
+}
+
+.pos-restock-notice-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.pos-restock-notice-text strong {
+  font-size: 20px;
+}
+
+.pos-restock-notice button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--glam-navy);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* Con el aviso arriba hay una fila más: el grid del ticket sigue siendo la flexible. */
 .pos.pos-has-banner {
   grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
