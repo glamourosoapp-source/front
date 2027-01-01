@@ -7,7 +7,8 @@ import { storeCivilDate, storeCivilInstant } from "./pos-store-hours";
  *
  * - Enviado antes de las 17:00: el camión ya va en camino.
  * - Enviado a las 17:00 o después: sale al día siguiente a las 8:00. Esa tarde
- *   se avisa que saldrá mañana y desde las 8:00 del día siguiente, que va en camino.
+ *   se avisa que saldrá mañana; al día siguiente, desde que abren la caja, que
+ *   sale hoy, y desde las 8:00, que va en camino.
  */
 
 /** Desde esta hora (zona del negocio) lo enviado ya no sale ese día. */
@@ -21,7 +22,7 @@ export const RESTOCK_TRUCK_DEPARTURE_TIME = "08:00";
  */
 export const RESTOCK_TRUCK_NOTICE_HOURS = 48;
 
-export type RestockTruckPhase = "leaves_tomorrow" | "on_the_way";
+export type RestockTruckPhase = "leaves_tomorrow" | "leaves_today" | "on_the_way";
 
 /** Lo que la sesión de la caja trae cuando hay un pedido que avisar. */
 export interface RestockTruckNotice {
@@ -38,6 +39,10 @@ export const RESTOCK_TRUCK_MESSAGES: Record<RestockTruckPhase, { title: string; 
     title: "El pedido saldrá mañana a las 8:00",
     body: "Al abrir, prepara bidón y devolución, por favor.",
   },
+  leaves_today: {
+    title: "El pedido sale hoy a las 8:00",
+    body: "Prepara bidón vacío y devolución, por favor.",
+  },
 };
 
 /** Qué avisar en `now` de un pedido enviado en `sentAt`; `null` = nada. */
@@ -48,9 +53,8 @@ export function restockTruckPhase(sentAt: Date, now: Date, timeZone: string): Re
     const [y, m, d] = sentDate.split("-").map(Number);
     const nextDate = new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10);
     departure = storeCivilInstant(nextDate, RESTOCK_TRUCK_DEPARTURE_TIME, timeZone);
-    // De medianoche a las 8:00 no se avisa: "mañana" ya sería mentira y todavía no sale.
     if (now.getTime() < departure.getTime()) {
-      return storeCivilDate(now, timeZone) === sentDate ? "leaves_tomorrow" : null;
+      return storeCivilDate(now, timeZone) === sentDate ? "leaves_tomorrow" : "leaves_today";
     }
   }
   const limit = departure.getTime() + RESTOCK_TRUCK_NOTICE_HOURS * 3_600_000;
