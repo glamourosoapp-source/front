@@ -28,6 +28,7 @@ import type { TicketSettings } from "./utils/pos-ticket-settings";
 import type { PermissionMap } from "./permissions";
 import type { SupervisorAccess } from "./supervisor-access";
 import type { WeeklySurveyStatus } from "./pos-weekly-survey";
+import type { RestockTruckNotice } from "./pos-restock-notice";
 
 export interface Profile {
   id: string;
@@ -779,6 +780,8 @@ export interface PosSession {
   storeDay?: StoreDayEvaluation | null;
   /** Encuesta de los lunes: si está pendiente, la caja no cobra hasta contestarla. */
   weeklySurvey?: WeeklySurveyStatus | null;
+  /** Fábrica ya envió el pedido de esta sucursal: la caja avisa que preparen bidón y devolución. */
+  restockNotice?: RestockTruckNotice | null;
 }
 
 /** Producto tal como lo consume la caja (catálogo ligero, sin embeddings ni descripción). */
